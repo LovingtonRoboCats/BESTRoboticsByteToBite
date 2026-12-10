@@ -291,17 +291,15 @@ body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-colo
 #keys{font-size:calc(12px * var(--gs,1));padding:calc(3.3px * var(--gs,1)) calc(6.7px * var(--gs,1));gap:calc(3.3px * var(--gs,1)) calc(13px * var(--gs,1));justify-content:center}
 #keys .st{margin-left:0;flex-basis:100%;text-align:center;white-space:normal;font-size:calc(10px * var(--gs,1))}
 /* team QR card (shown in the Claude version only) */
-.qrCard{display:none;position:absolute;left:24px;bottom:24px;width:290px;background:#fff;border-radius:18px;padding:10px 10px 8px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px #4c9a3f;color:#0f1f14;text-align:center;z-index:3;font-family:Barlow,system-ui}
+.qrCard{display:none;position:absolute;left:24px;bottom:24px;width:290px;background:#fff;border-radius:18px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px #4c9a3f;color:#0f1f14;text-align:center;z-index:3;font-family:Barlow,system-ui}
 body.qr .qrCard{display:block}
 #qrDemo{left:auto;right:24px;bottom:auto;top:24px;pointer-events:none}
-.qrCard .qh{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#2f7d32,#4c9a3f 55%,#7cb342);color:#fff;border-radius:12px;padding:6px 8px;margin-bottom:8px;text-align:left}
-.qrCard .qh img{width:48px;height:48px;border-radius:50%;background:#fff;padding:2px;flex:none}
-.qrCard .qh b{display:block;font:800 28px/1 "Barlow Condensed",system-ui;letter-spacing:.05em;text-transform:uppercase}
-.qrCard .qh span{display:block;font-size:14px;font-weight:700;opacity:.95;margin-top:2px}
 .qrCard .qc{padding:7px;background:linear-gradient(#4c9a3f,#4c9a3f) left top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/4px 22px no-repeat}
+.qrCard .qc{position:relative}
 .qrCard .qc svg{display:block;width:100%;height:auto}
-.qrCard .qf{font:800 12.5px Barlow,system-ui;color:#2f5d35;letter-spacing:.07em;text-transform:uppercase;margin-top:6px}
-@media (max-width:760px),(max-height:560px){.qrCard{width:170px;padding:6px;border-radius:12px}.qrCard .qh{padding:4px 6px;gap:5px;margin-bottom:5px}.qrCard .qh img{width:24px;height:24px}.qrCard .qh b{font-size:14px}.qrCard .qh span,.qrCard .qf{font-size:8px}}
+.qrCard .qlogo{position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 4px #fff}
+@media (max-width:760px),(max-height:560px){.qrCard{width:150px;padding:6px;border-radius:12px}}
+@media (min-width:1000px){body.qr #start .mbtns,body.qr #start .go,body.qr #start #tutBtn,body.qr #start #padState{position:relative;left:clamp(120px,13vw,220px)}}   /* menu buttons make room for the QR card */
 </style>
 </head>
 <body>
