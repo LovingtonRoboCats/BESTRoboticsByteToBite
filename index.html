@@ -286,10 +286,22 @@ body.glass #demo .dPress{border-radius:14px;-webkit-backdrop-filter:blur(8px);ba
 #sTitle,#sSub{font:600 14px Barlow,system-ui;color:var(--ink);background:var(--tile);border:2px solid var(--line);padding:6px 8px;min-height:36px;width:min(220px,42vw)}
 body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);border-radius:10px}
 /* the bottom prompt and the control strip, sized by Settings → Guide size (--gs, 3 = 300%); Settings → UI size zooms every panel (--ui) */
-#prompt,body.touch #prompt{font-size:calc(14px * var(--gs,3));padding:calc(5.3px * var(--gs,3)) calc(10px * var(--gs,3));width:max-content;max-width:calc(96vw / var(--ui,1));line-height:1.2}
-#prompt .gb,#prompt .gp,#keys .gb,#keys .gp{min-width:calc(20px * var(--gs,3));height:calc(20px * var(--gs,3));padding:0 calc(5px * var(--gs,3));font-size:calc(12px * var(--gs,3));margin-right:calc(4.5px * var(--gs,3));vertical-align:calc(-4px * var(--gs,3))}
-#keys{font-size:calc(12px * var(--gs,3));padding:calc(3.3px * var(--gs,3)) calc(6.7px * var(--gs,3));gap:calc(3.3px * var(--gs,3)) calc(13px * var(--gs,3));justify-content:center}
-#keys .st{margin-left:0;flex-basis:100%;text-align:center;white-space:normal;font-size:calc(10px * var(--gs,3))}
+#prompt,body.touch #prompt{font-size:calc(14px * var(--gs,1));padding:calc(5.3px * var(--gs,1)) calc(10px * var(--gs,1));width:max-content;max-width:calc(96vw / var(--ui,1));line-height:1.2}
+#prompt .gb,#prompt .gp,#keys .gb,#keys .gp{min-width:calc(20px * var(--gs,1));height:calc(20px * var(--gs,1));padding:0 calc(5px * var(--gs,1));font-size:calc(12px * var(--gs,1));margin-right:calc(4.5px * var(--gs,1));vertical-align:calc(-4px * var(--gs,1))}
+#keys{font-size:calc(12px * var(--gs,1));padding:calc(3.3px * var(--gs,1)) calc(6.7px * var(--gs,1));gap:calc(3.3px * var(--gs,1)) calc(13px * var(--gs,1));justify-content:center}
+#keys .st{margin-left:0;flex-basis:100%;text-align:center;white-space:normal;font-size:calc(10px * var(--gs,1))}
+/* team QR card (shown in the Claude version only) */
+.qrCard{display:none;position:absolute;left:24px;bottom:24px;width:290px;background:#fff;border-radius:18px;padding:10px 10px 8px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px #4c9a3f;color:#0f1f14;text-align:center;z-index:3;font-family:Barlow,system-ui}
+body.qr .qrCard{display:block}
+#qrDemo{left:auto;right:24px;bottom:auto;top:24px;pointer-events:none}
+.qrCard .qh{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#2f7d32,#4c9a3f 55%,#7cb342);color:#fff;border-radius:12px;padding:6px 8px;margin-bottom:8px;text-align:left}
+.qrCard .qh img{width:48px;height:48px;border-radius:50%;background:#fff;padding:2px;flex:none}
+.qrCard .qh b{display:block;font:800 28px/1 "Barlow Condensed",system-ui;letter-spacing:.05em;text-transform:uppercase}
+.qrCard .qh span{display:block;font-size:14px;font-weight:700;opacity:.95;margin-top:2px}
+.qrCard .qc{padding:7px;background:linear-gradient(#4c9a3f,#4c9a3f) left top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/4px 22px no-repeat}
+.qrCard .qc svg{display:block;width:100%;height:auto}
+.qrCard .qf{font:800 12.5px Barlow,system-ui;color:#2f5d35;letter-spacing:.07em;text-transform:uppercase;margin-top:6px}
+@media (max-width:760px),(max-height:560px){.qrCard{width:170px;padding:6px;border-radius:12px}.qrCard .qh{padding:4px 6px;gap:5px;margin-bottom:5px}.qrCard .qh img{width:24px;height:24px}.qrCard .qh b{font-size:14px}.qrCard .qh span,.qrCard .qf{font-size:8px}}
 </style>
 </head>
 <body>
@@ -337,6 +349,7 @@ body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-colo
 </div>
 
 <div id="start" class="overlay">
+
   <div class="card">
     <button class="cog" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
     <div class="kicker" id="subtitle">CultivATE • Team #2308</div>
@@ -365,7 +378,7 @@ body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-colo
       <label class="srow"><span>Keep screen awake<small>Stops the iPad or laptop from dimming and locking while the game is open. <b id="sAwakeS" style="color:#86efac;font-weight:700"></b></small></span><input type="checkbox" id="sAwake"></label>
       <label class="srow"><span>Graphics<small>Low runs smoother on slower devices</small></span><select id="sGfx"><option value="high">High</option><option value="low">Low</option></select></label>
       <label class="srow"><span>UI size<small>Scales every panel, button and menu (applies when you let go)</small></span><input type="range" id="sUiSz" min="50" max="250" step="10"><output id="sUiSzO">100%</output></label>
-      <label class="srow"><span>Guide size<small>The button prompt and the control strip along the bottom</small></span><input type="range" id="sGuide" min="50" max="500" step="10"><output id="sGuideO">300%</output></label>
+      <label class="srow"><span>Guide size<small>The button prompt and the control strip along the bottom</small></span><input type="range" id="sGuide" min="50" max="500" step="10"><output id="sGuideO">100%</output></label>
       <label class="srow"><span>UI style<small>Solid tiles, or see-through frosted glass</small></span><select id="sUi"><option value="solid">Solid</option><option value="glass">Glass</option></select></label>
       <label class="srow"><span>Team strategies<small>Each rival colour plays its own way: Green scores autonomous meals, Red fills its shelf and buffet, Blue tends its garden, Yellow rushes sandwiches. Off: every rival just cooks meals.</small></span><input type="checkbox" id="sRoles"></label>
       <label class="srow"><span>Minimap<small>Field map in the top right</small></span><input type="checkbox" id="sMini"></label>
@@ -2512,9 +2525,10 @@ function awakeStatus() {   // shown under the setting, so you can see what is ke
 for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(ev, () => keepAwake(true), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });   // the lock drops when the tab is hidden
 setInterval(() => keepAwake(), 8000);   // keep trying: re-take the lock and restart the video if anything stopped them
-const SET = Object.assign({ uiSize: 100, guide: 300, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
+const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
 SET.bg = 'arena';   // the Coliseum is the only background now
-if (SET.setv !== 2) { SET.ctrlOnly = false; SET.setv = 2; }   // Controller only used to default to on: switch it off once on devices that saved the old default
+if (SET.setv !== 2 && SET.setv !== 3) { SET.ctrlOnly = false; SET.setv = 2; }
+if (SET.setv !== 3) { SET.uiSize = 100; SET.guide = 100; SET.setv = 3; }   // UI size and guide size reset to 100% once   // Controller only used to default to on: switch it off once on devices that saved the old default
 function applySettings() {
   try { localStorage.setItem('b2b-settings', JSON.stringify(SET)); } catch (e) {}
   renderer.setPixelRatio(SET.gfx === 'low' ? 1 : Math.min(devicePixelRatio, MOBILE ? 1.5 : 2)); renderer.setSize(innerWidth, innerHeight);
@@ -2522,7 +2536,7 @@ function applySettings() {
   $('keys').style.display = SET.strip ? '' : 'none';
   if (state === 'menu') { camMode = SET.cam; $('camBtn').textContent = CAMS[camMode]; }
   $('sVolO').textContent = SET.vol + '%';
-  SET.uiSize = clamp(+SET.uiSize || 100, 50, 250); SET.guide = clamp(+SET.guide || 300, 50, 500);
+  SET.uiSize = clamp(+SET.uiSize || 100, 50, 250); SET.guide = clamp(+SET.guide || 100, 50, 500);
   { const root = document.documentElement, z = SET.uiSize / 100; root.style.zoom = z; $('view').style.zoom = 1 / z; root.style.setProperty('--ui', z); root.style.setProperty('--gs', SET.guide / 100); }
   $('sUiSzO').textContent = SET.uiSize + '%'; $('sGuideO').textContent = SET.guide + '%'; if (typeof placePrompt === 'function') placePrompt();
   SET.zoom = clamp(+SET.zoom || 100, 50, 500); $('sZoomO').textContent = SET.zoom + '%'; camera.zoom = SET.zoom / 100; camera.updateProjectionMatrix();
@@ -3062,6 +3076,8 @@ function stepDemo(dt) {
     const mesh = new THREE.Mesh(geo, mat); mesh.matrixAutoUpdate = false; VENUE.add(mesh);
   }
 })();
+const SHOW_QR = false;   // the Claude version shows the team QR card; the copy in the GitHub repository has it switched off and removed
+if (SHOW_QR && !/github\.io$/.test(location.hostname)) { document.body.classList.add('qr'); for (const im of document.querySelectorAll('.qrCard img')) im.src = $('logoC').src; }
 window.__game = {
   sim: n => { for (let i = 0; i < n; i++) update(0.05); }, go: () => { state = 'play'; $('start').style.display = 'none'; $('banner').style.display = 'none'; },
   tp: teleport, cam: (x, y, z) => { camOverride = [x, y, z]; }, press: k => { edge[k] = true; keys[k] = true; setTimeout(() => keys[k] = false, 60); }, hold: (k, v) => keys[k] = v,
