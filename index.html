@@ -775,8 +775,8 @@ const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(
 {
   const S4 = 3.84, P = (px, py) => [(px - 590) * S4, (py - 418) * S4];   // floor-plan pixels → inches (24 ft fields; Field 2 is the origin)
   const OX = 42, HW = 650, ZA = -376, ZB = 776;   // oval: centre line, half width, straight sides between ZA and ZB, round ends of radius HW
-  const TIERS = 16, TD = 34, TR = 15, WALL = 48, TOPY = WALL + TIERS * TR;
-  const BXL = OX - HW - 6 - TIERS * TD - 40, BXR = OX + HW + 6 + TIERS * TD + 40, BZ0 = ZA - HW - 260, BZ1 = ZB + HW + 220, EAVE = 470;
+  const TIERS = 34, TD = 34, TR = 16, WALL = 48, TOPY = WALL + TIERS * TR;
+  const BXL = OX - HW - 6 - TIERS * TD - 40, BXR = OX + HW + 6 + TIERS * TD + 40, BZ0 = ZA - HW - 260, BZ1 = ZB + HW + 220, EAVE = TOPY + 150;
   const MX = (BXL + BXR) / 2, MZ = (BZ0 + BZ1) / 2, HX = (BXR - BXL) / 2, HZ = (BZ1 - BZ0) / 2;
   const SZ0 = ZA - 260, SZ1 = ZB + 260, NSEC = 8, SEC = (SZ1 - SZ0) / NSEC;   // the long-side stands and their 8 sections
   const MM = {};
@@ -865,15 +865,15 @@ const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(
       for (let k = 0; k <= NSEC; k++) yellow.push(box(x0, x1, top, top + 0.6, SZ0 + k * SEC - 18, SZ0 + k * SEC + 18, 0xf2c417));   // stair aisles
       for (let k = 0; k < NSEC; k++) {
         const a = SZ0 + k * SEC + 20, b = SZ0 + (k + 1) * SEC - 20, zc = (a + b) / 2;
-        const runs = VOM.includes(k) && t >= 2 && t <= 7 ? [[a, zc - 42], [zc + 42, b]] : [[a, b]];
+        const runs = VOM.includes(k) && t >= 2 && t <= 10 ? [[a, zc - 42], [zc + 42, b]] : [[a, b]];
         for (const [r0, r1] of runs) seats.push(box(x1 - s * 24, x1 - s * 5, top, top + 16, r0, r1, pick()));
       }
     }
     for (const k of VOM) {   // exit tunnel: an orange portal rising through the lower rows
-      const zc = SZ0 + (k + 0.5) * SEC, xa = OX + s * (HW + 6 + 2 * TD), xb = OX + s * (HW + 6 + 8 * TD);
-      solid.push(box(xa, xb, 0, WALL + 7 * TR, zc - 44, zc - 38, 0xc6532c), box(xa, xb, 0, WALL + 7 * TR, zc + 38, zc + 44, 0xc6532c), box(xb - s * 6, xb, 0, WALL + 7 * TR + 10, zc - 44, zc + 44, 0xc6532c));
+      const zc = SZ0 + (k + 0.5) * SEC, xa = OX + s * (HW + 6 + 2 * TD), xb = OX + s * (HW + 6 + 11 * TD);
+      solid.push(box(xa, xb, 0, WALL + 10 * TR, zc - 44, zc - 38, 0xc6532c), box(xa, xb, 0, WALL + 10 * TR, zc + 38, zc + 44, 0xc6532c), box(xb - s * 6, xb, 0, WALL + 10 * TR + 10, zc - 44, zc + 44, 0xc6532c));
       solid.push(box(xa, xb - s * 6, 0, WALL + 2 * TR + 1, zc - 38, zc + 38, 0x3b2a22));
-      band.push(box(xb - s * 9, xb - s * 6, WALL + 7 * TR - 6, WALL + 7 * TR + 6, zc - 14, zc + 14, 0xd21f1f));   // EXIT sign
+      band.push(box(xb - s * 9, xb - s * 6, WALL + 10 * TR - 6, WALL + 10 * TR + 6, zc - 14, zc + 14, 0xd21f1f));   // EXIT sign
     }
     const bx0 = OX + s * (HW + 6 + TIERS * TD);
     band.push(box(bx0, bx0 + s * 24, TOPY, TOPY + 120, SZ0 - 40, SZ1 + 40, 0xc87a66));
@@ -894,7 +894,7 @@ const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(
   const shirts = [0x8c1d24, 0x1f2937, 0xffffff, 0x9ca3af, 0x2a62d8, 0x0f766e, 0x7c3aed, 0x6b7280, 0xbe123c, 0x334155];
   const skins = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4423];
   for (const b of seats) {
-    const n = Math.floor(b[5] / 20), fx = -Math.sign(b[0] - OX), low = b[1] < WALL + 8 * TR, occ = (MOBILE ? 0.5 : 1) * (low ? 0.2 : 0.05);
+    const n = Math.floor(b[5] / 20), fx = -Math.sign(b[0] - OX), low = b[1] < WALL + 11 * TR, occ = (MOBILE ? 0.5 : 1) * (low ? 0.2 : 0.035);
     for (let i = 0; i < n; i++) {
       if (Math.random() > occ) continue;
       CROWD.people.push({ x: b[0], y: b[1] + b[4] / 2, z: b[2] - b[5] / 2 + 10 + i * 20, yaw: Math.atan2(fx, 0), ph: Math.random() * 6.28, th: Math.random(), shirt: shirts[Math.random() * shirts.length | 0], skin: skins[Math.random() * skins.length | 0] });
@@ -965,7 +965,7 @@ const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(
     inst(dt, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
   }
   // the hanging FAIR PARK, TX scoreboard
-  { const hz = 200, HY = 400;
+  { const hz = 200, HY = 560;
     const face = canvasTex(512, 384, (x, w, h) => {
       x.fillStyle = '#efe6d2'; x.fillRect(0, 0, w, 96); x.textAlign = 'center'; x.font = '800 62px Georgia, serif';
       const word = 'FAIR PARK, TX', cols = ['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#a16207']; let cx = 52;
@@ -979,7 +979,7 @@ const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(
     V(BOX, vm(0x2a1f1a, 0.7), OX, HY, hz).scale.set(150, 112, 150); { const ch = V(BOX, vm(0x241a16, 0.7), OX, HY, hz); ch.scale.set(184, 112, 184); ch.rotation.y = Math.PI / 4; }   // chamfered corners
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, pl = V(new THREE.PlaneGeometry(108, 110), fm, OX + Math.sin(a) * 75.5, HY, hz + Math.cos(a) * 75.5); pl.rotation.y = a; }
     V(BOX, vm(0x2a1f1a, 0.7), OX, HY + 64, hz).scale.set(120, 16, 120);
-    for (const [a, b] of [[-40, -40], [40, -40], [-40, 40], [40, 40]]) V(BOX, vm(0x222222, 0.6), OX + a, HY + 140, hz + b).scale.set(1, 150, 1);
+    for (const [a, b] of [[-40, -40], [40, -40], [-40, 40], [40, 40]]) V(BOX, vm(0x222222, 0.6), OX + a, HY + 400, hz + b).scale.set(1, 670, 1);
   }
   // building shell: cream end walls (balcony, columns and roll-up doors at the north end) and dark walls behind the stands
   const cream = vm(0xd9d1bf, 0.9), dark = vm(0x2b2420, 0.95);
@@ -1002,14 +1002,14 @@ const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(
       if (us) { for (let i = 0; i < 13; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#b22234'; x.fillRect(0, i * h / 13, w, h / 13 + 1); } x.fillStyle = '#3c3b6e'; x.fillRect(0, 0, w * 0.4, h * 7 / 13); x.fillStyle = '#fff'; for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) x.fillRect(8 + c * 24 + (r % 2) * 12, 6 + r * 11.5, 4, 4); }
       else { x.fillStyle = '#002868'; x.fillRect(0, 0, w, h / 3); x.fillStyle = '#fff'; x.fillRect(0, h / 3, w / 2, h); x.fillStyle = '#bf0a30'; x.fillRect(w / 2, h / 3, w, h);
         x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 16 : 40, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(w / 2 + r * Math.cos(a), h / 6 + r * Math.sin(a)); } x.fill(); } });
-    const fu = V(new THREE.PlaneGeometry(130, 70), new THREE.MeshStandardMaterial({ map: flagTex(1), roughness: 0.9, side: THREE.DoubleSide }), MX + 520, 330, zs); fu.rotation.y = Math.PI;
-    const ft = V(new THREE.PlaneGeometry(56, 92), new THREE.MeshStandardMaterial({ map: flagTex(0), roughness: 0.9, side: THREE.DoubleSide }), MX - 160, 300, zs); ft.rotation.y = Math.PI;
+    const fu = V(new THREE.PlaneGeometry(220, 118), new THREE.MeshStandardMaterial({ map: flagTex(1), roughness: 0.9, side: THREE.DoubleSide }), MX + 560, 420, zs); fu.rotation.y = Math.PI;
+    const ft = V(new THREE.PlaneGeometry(92, 150), new THREE.MeshStandardMaterial({ map: flagTex(0), roughness: 0.9, side: THREE.DoubleSide }), MX - 160, 400, zs); ft.rotation.y = Math.PI;
     const dock = [box(MX - 330, MX + 330, 150, 172, zs - 130, zs, 0x1f4d3a), box(MX - 330, MX + 330, 172, 174, zs - 130, zs, 0x163a2c)];
     for (const x of [-230, -60, 110]) dock.push(box(MX + x - 70, MX + x + 70, 0, 140, zs - 1, zs, 0xfff7e6));   // open doors, daylight outside
     inst(dock, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x000000 }));
     V(BOX, vm(0xfff7e6, 0.5, 0, 0xfff1cf), MX - 60, 70, zs - 0.3).scale.set(480, 140, 0.4);
   }
-  { const sp = []; for (const [x, z] of [[OX - 420, -300], [OX + 420, -300], [OX - 420, 300], [OX + 420, 300], [OX - 420, 900], [OX + 420, 900], [OX, -700], [OX, 1100]]) sp.push(box(x - 13, x + 13, 360, 450, z - 13, z + 13, 0x0b0c0e), box(x - 1, x + 1, 450, 600, z - 1, z + 1, 0x222222)); inst(sp, vm(0xffffff, 0.6)); }   // hanging line-array speakers
+  { const sp = []; for (const [x, z] of [[OX - 420, -300], [OX + 420, -300], [OX - 420, 300], [OX + 420, 300], [OX - 420, 900], [OX + 420, 900], [OX, -700], [OX, 1100]]) sp.push(box(x - 13, x + 13, 520, 610, z - 13, z + 13, 0x0b0c0e), box(x - 1, x + 1, 610, 1150, z - 1, z + 1, 0x222222)); inst(sp, vm(0xffffff, 0.6)); }   // hanging line-array speakers
   { const dots = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#f4f4f5'; x.fillRect(0, 0, w, h); x.fillStyle = '#d4d4d8'; for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { x.beginPath(); x.arc(22 + c * 42 + (r % 2) * 21, 22 + r * 42, 12, 0, 7); x.fill(); } });
     const bm2 = new THREE.MeshStandardMaterial({ map: dots, roughness: 0.9, side: THREE.DoubleSide });
     for (const [x, z, r] of [[OX - HW + 160, -330, 0.3], [OX - HW + 120, -150, 1.2]]) { const b = V(new THREE.PlaneGeometry(130, 96), bm2, x, 48, z); b.rotation.y = r; }   // step-and-repeat photo backdrops
