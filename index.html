@@ -299,7 +299,15 @@ body.qr .qrCard{display:block}
 .qrCard .qc svg{display:block;width:100%;height:auto}
 .qrCard .qlogo{position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 4px #fff}
 @media (max-width:760px),(max-height:560px){.qrCard{width:150px;padding:6px;border-radius:12px}}
-@media (min-width:1000px){body.qr #start .mbtns,body.qr #start .go,body.qr #start #tutBtn,body.qr #start #padState{position:relative;left:clamp(120px,13vw,220px)}}   /* menu buttons make room for the QR card */
+/* menu row (Claude version): the QR card stands beside the buttons, top and bottom lined up with them */
+#start>.card>.menuRow{display:flex;align-items:stretch;justify-content:center;gap:22px;width:auto;max-width:none;margin:clamp(16px,4vh,40px) auto 0}
+.menuRow>.menuCol{position:relative;width:min(620px,calc(100vw - 340px));display:flex;flex-direction:column;align-self:flex-start}
+.menuRow>.menuCol>*{width:100%}
+#start .menuRow .mbtns{margin:0 0 clamp(12px,2.5vh,22px)}
+.menuRow>.qrCard{position:static;align-self:flex-start;flex:none;padding:8px;display:block;box-sizing:border-box}
+.menuRow>.qrCard .qc{height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.menuRow>.qrCard .qc svg{width:auto;height:100%}
+@media (max-width:820px){.menuRow>.qrCard{display:none}.menuRow>.menuCol{width:min(620px,100%)}}
 </style>
 </head>
 <body>
@@ -3075,7 +3083,14 @@ function stepDemo(dt) {
   }
 })();
 const SHOW_QR = false;   // the Claude version shows the team QR card; the copy in the GitHub repository has it switched off and removed
-if (SHOW_QR && !/github\.io$/.test(location.hostname)) { document.body.classList.add('qr'); for (const im of document.querySelectorAll('.qrCard img')) im.src = $('logoC').src; }
+if (SHOW_QR && !/github\.io$/.test(location.hostname)) {
+  document.body.classList.add('qr'); for (const im of document.querySelectorAll('.qrCard img')) im.src = $('logoC').src;
+  const card = document.querySelector('#start>.card'), row = document.createElement('div'), col = document.createElement('div');   // QR card beside the menu buttons
+  row.className = 'menuRow'; col.className = 'menuCol'; card.insertBefore(row, card.querySelector('.mbtns'));
+  col.append(card.querySelector('.mbtns'), $('startBtn'), $('tutBtn'), $('padState')); row.append($('qrMenu'), col);
+  const fit = () => { const h = $('tutBtn').offsetTop + $('tutBtn').offsetHeight; $('qrMenu').style.width = $('qrMenu').style.height = h + 'px'; };   // a square card exactly as tall as the buttons (top row to the tutorial button)
+  fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(col);
+}
 window.__game = {
   sim: n => { for (let i = 0; i < n; i++) update(0.05); }, go: () => { state = 'play'; $('start').style.display = 'none'; $('banner').style.display = 'none'; },
   tp: teleport, cam: (x, y, z) => { camOverride = [x, y, z]; }, press: k => { edge[k] = true; keys[k] = true; setTimeout(() => keys[k] = false, 60); }, hold: (k, v) => keys[k] = v,
