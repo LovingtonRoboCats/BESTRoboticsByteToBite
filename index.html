@@ -764,7 +764,9 @@ function stepCrowd(dt) {
   C.torso.instanceMatrix.needsUpdate = C.head.instanceMatrix.needsUpdate = C.arms.instanceMatrix.needsUpdate = true;
 }
 
-const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background (can be swapped in Settings)
+const VENUE = new THREE.Group(); scene.add(VENUE);
+// the fields sit at 45° to the Coliseum: the arena is turned around Field 2, so the fields keep their square, playable orientation
+const VROT = Math.PI / 4, fieldW = (x, z) => [x * Math.cos(VROT) + z * Math.sin(VROT), -x * Math.sin(VROT) + z * Math.cos(VROT)];   // arena floor-plan position → world   // the coliseum background (can be swapped in Settings)
 /* ---------------- Venue: Fair Park Coliseum, Dallas: laid out from the event floor plan, styled from photos of the inside ----------------
    tan concrete floor inside a rust-red dasher wall with a pipe railing; beige seats in sections split by yellow stair aisles, with
    orange exit tunnels; a terracotta band with lit section letters; a dark green ceiling with rows of LED lights; the hanging
@@ -817,7 +819,8 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
     lane.rotation = Math.PI / 2; lane.center.set(.5, .5);
   }
   { // big white field numbers painted on the floor in front of each field, a set of four black folding chairs, and a camera light tower
-    const FLD = [[1, 365, -369], [2, 0, 0], [3, 365, 284]], chairs = [], tower = [];
+    const FG = new THREE.Group(), nKids = VENUE.children.length;   // these belong to the fields, so they stay square to them
+    const FLD = [[1, 365, -369], [2, 0, 0], [3, 365, 284]].map(([n, x, z]) => [n, ...fieldW(x, z)]), chairs = [], tower = [];
     for (const [n, fx, fz] of FLD) {
       const tx = textTex(128, 160, (x, w, h) => { x.fillStyle = '#f5f5f0'; x.textAlign = 'center'; x.font = '700 150px Arial, sans-serif'; x.fillText(String(n), w / 2, 138); if (n === 1) x.fillRect(18, 138, 92, 12); });
       const num = V(new THREE.PlaneGeometry(46, 58), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), fx + 222, 0.02, fz + 20);
@@ -828,7 +831,7 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
         for (const [a, b] of [[-7, -7], [-7, 7], [7, -7], [7, 7]]) chairs.push(box(cx + a - .6, cx + a + .6, 0, 17, cz + b - .6, cz + b + .6, 0x2a2b2f));
       }
       if (n !== 3) {   // tripod light tower beside the field
-        const tx0 = fx + 272, tz = fz + 236;
+        const tx0 = fx - 272, tz = fz + 236;
         tower.push(box(tx0 - 1.2, tx0 + 1.2, 0, 230, tz - 1.2, tz + 1.2, 0x9ca3af), box(tx0 - 7, tx0 + 7, 226, 238, tz - 5, tz + 5, 0x111827));
         for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, th = Math.atan2(26, 44); tower.push([tx0 + Math.cos(a) * 13, 22, tz + Math.sin(a) * 13, 1.5, Math.hypot(26, 44), 1.5, 0, 0x9ca3af, -a, -th]); }   // three splayed legs
         tower.push(box(tx0 - 3, tx0 + 3, 8, 14, tz - 3, tz + 3, 0x374151));
@@ -836,6 +839,8 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
     }
     inst(chairs, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
     inst(tower, vm(0xffffff, 0.5, 0.5));
+    for (const o of VENUE.children.slice(nKids)) FG.add(o);
+    FG.rotation.y = -VROT; VENUE.add(FG);
   }
   // the oval dasher wall in rust red, with a grey pipe railing along the front row
   const oval = [];
@@ -910,8 +915,9 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
   };
   const human = (x, z) => { const c = shirts[Math.random() * shirts.length | 0], k = skins[Math.random() * skins.length | 0]; ppl.push(box(x - 7, x + 7, 30, 56, z - 4, z + 4, c), box(x - 3, x + 3, 0, 30, z - 3, z + 3, 0x1f2a44), box(x - 4, x + 4, 56, 65, z - 4, z + 4, k)); };
   for (const [fx, fz] of [[0, 0], [P(685, 0)[0], P(0, 322)[1]], [P(685, 0)[0], P(0, 492)[1]]]) {   // coloured queue tables by each field
-    const qx = fx - 240, qz = fz - 40;
-    [[0, 0, 0xf2c417], [64, 0, 0x1d4ed8], [0, 34, 0x2f9b4c], [64, 34, 0xd2352d]].forEach(([dx, dz, c]) => table(qx + dx, qz + dz, 60, 30, c));
+    if (fx) { const [wx] = fieldW(fx, fz); if (wx > 300) continue; }   // Field 3 sits right beside yours: no room for its own queue tables
+    const [wx, wz] = fieldW(fx, fz), qx = wx - 240, qz = wz - 40;   // square to its field (world frame), turned back into the arena's frame below
+    [[0, 0, 0xf2c417], [64, 0, 0x1d4ed8], [0, 34, 0x2f9b4c], [64, 34, 0xd2352d]].forEach(([dx, dz, c]) => { const c2 = Math.cos(-VROT), s2 = Math.sin(-VROT), lx = (qx + dx) * c2 + (qz + dz) * s2, lz = -(qx + dx) * s2 + (qz + dz) * c2; table(lx, lz, 60, 30, c, -VROT); });
     // Fields 1 and 3 themselves are full copies of your field, built once everything exists (see buildOtherFields)
   }
   const drape = [];   // black pipe and drape between the fields and the pits
@@ -1040,6 +1046,7 @@ mesh(new THREE.PlaneGeometry(288, 288), new THREE.MeshStandardMaterial({ map: ca
 mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x9a9ea5, roughness: 0.9 }), 0, -0.03, 0).rotation.x = -Math.PI / 2;   // the field's light grey rim; outside it is the bare arena floor
 
 /* ---------------- Background: the Fair Park Coliseum is the only one ---------------- */
+VENUE.rotation.y = VROT;
 const BGS = { arena: { g: VENUE, bg: 0x1a1611, fog: [1700, 4300] } };
 function applyBg(k) { const B = BGS[k] || BGS.arena; for (const n in BGS) BGS[n].g.visible = BGS[n] === B; scene.background.set(B.bg); scene.fog.color.set(B.bg); scene.fog.near = B.fog[0]; scene.fog.far = B.fog[1]; }
 
@@ -1099,7 +1106,7 @@ for (const q of QN) {
   tapeRect(150, 176, -96, -60, 0xe5e7eb, g); tapeRect(100, 144, -170, -148, 0xe5e7eb, g); tapeRect(54, 98, -170, -148, d.c, g);
   tapeRect(106, 142, -142, -106, d.c, g, 2.5);
   tapeRect(40, 86, -136, -110, d.c, g); noSolid(bx(38, 88, 0.02, 0.12, -143, -141, d.c, g));
-  tapeRect(28, 206, -232, -178, d.c, g, 2.5); tapeRect(170, 206, -268, -232, d.c, g, 2.5);   // staging area on the arena floor outside your corner
+  tapeRect(28, 206, -226, -178, d.c, g, 2.5); tapeRect(170, 206, -254, -226, d.c, g, 2.5);   // staging area on the arena floor outside your corner
   noSolid(bx(76, 78, 0.02, 0.12, -42, -16, d.c, g));
   person(d.c, g, 162, -78); person(d.c, g, 122, -158);
   buildGarden(q, g);
@@ -3121,6 +3128,7 @@ function stepDemo(dt) {
 /* ---------------- Fields 1 and 3: full-detail copies of your field (stations, walls, tables, buffets, dishware and people), merged into a handful of meshes so the two extra fields cost only a few draw calls ---------------- */
 (function buildOtherFields() {
   const FIELDS = [[365, -369], [365, 284]];   // from the Coliseum floor plan, relative to your field (Field 2)
+  const OFG = new THREE.Group(); OFG.rotation.y = -VROT; VENUE.add(OFG);   // the copies are built in world space; this undoes the arena's turn
   const skip = new Set([VENUE, TUTM, R.g, ...Object.values(BOTS).map(b => b.g), ...Object.values(BGS).map(b => b.g)]);   // fields only: no robots
   scene.updateMatrixWorld(true);
   const buckets = new Map(), nmx = new THREE.Matrix3(), mw = new THREE.Matrix4(), off = new THREE.Matrix4(), p = new THREE.Vector3(), n = new THREE.Vector3();
@@ -3131,7 +3139,7 @@ function stepDemo(dt) {
     const key = own ? m.uuid : [m.type, (m.roughness ?? 1).toFixed(1), (m.metalness ?? 0).toFixed(1), m.transparent ? m.opacity : 1, m.side].join();
     let B = buckets.get(key); if (!B) buckets.set(key, B = { m, own, pos: [], nor: [], uv: [], col: [] });
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = m.vertexColors && g.attributes.color;
-    for (const [fx, fz] of FIELDS) {
+    for (const [fx, fz] of FIELDS.map(([x, z]) => fieldW(x, z))) {
       mw.multiplyMatrices(off.makeTranslation(fx, 0.03, fz), o.matrixWorld);   // a hair higher, so the mats where fields meet don't flicker nmx.getNormalMatrix(mw);
       const flip = mw.determinant() < 0;   // mirrored quadrants: keep the triangles facing outwards
       for (let i = 0; i + 2 < P.count; i += 3) for (const k of flip ? [0, 2, 1] : [0, 1, 2]) {
@@ -3149,7 +3157,7 @@ function stepDemo(dt) {
     let mat = B.m;
     if (B.own) geo.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2));
     else { geo.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3)); mat = B.m.clone(); mat.vertexColors = true; if (mat.color) mat.color.set(0xffffff); }
-    const mesh = new THREE.Mesh(geo, mat); mesh.matrixAutoUpdate = false; VENUE.add(mesh);
+    const mesh = new THREE.Mesh(geo, mat); mesh.matrixAutoUpdate = false; OFG.add(mesh);
   }
 })();
 const SHOW_QR = false;   // the Claude version shows the team QR card; the copy in the GitHub repository has it switched off and removed
