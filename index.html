@@ -477,7 +477,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
       <li>Open the water valve, fridge and breadbox first, then harvest. The fridge and breadbox doors open with the magnet on your claw: touch the handle, then back up to pull the door open. Emptying a station earns a harvest bonus.</li>
       <li>Put finished meals on your warming shelf or balance buffet for bonus points, or leave things in your start area for your spotter.</li>
       <li>From behind your tape at the dining entrance, run autonomous with a finished meal to place it on a table for +50.</li>
-      <li>Every foul costs a 20-second penalty. You get an amber heads-up when you get close to one and a red last warning just before it. See Rules for the full list.</li>
+      <li>Every foul costs a 20-second penalty, and a 4th penalty in one match is a disqualification (zero points). You get an amber heads-up when you get close to one and a red last warning just before it. See Rules for the full list.</li>
       <li>Each rival colour has its own plan: Green only scores autonomous meals on dining tables, Red fills its warming shelf and balance buffet, Blue tends its garden (valve, drone, harvests and drinks) and Yellow rushes full sandwiches. You can switch this off under Team strategies in Settings.</li>
     </ul>
     <button class="go pBack">Back</button>
@@ -501,6 +501,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
     <h2 style="font:800 26px 'Barlow Condensed',system-ui;margin:18px 0 6px;color:#fff">Fouls</h2>
     <table><tbody>
       <tr><td><b>20-second penalty</b>, each time: controller to the referee, robot idle for 20 s</td><td class="r"></td></tr>
+      <tr><td><b>4 penalties in one match</b>: disqualification, zero points</td><td class="r">DQ</td></tr>
       <tr><td>Picking up or pushing another team's plate or cup</td><td class="r">20 s</td></tr>
       <tr><td>Knocking another team's finished dish out of scoring</td><td class="r">20 s</td></tr>
       <tr><td>Driving into or blocking another team's Robot Start Area</td><td class="r">20 s</td></tr>
@@ -1420,7 +1421,23 @@ function kinDriver(o, shapes) {
   for (const s of shapes) b.addShape(new CANNON.Box(V3(s[0], s[1], s[2])), V3(s[3], s[4], s[5]));
   world.addBody(b); const k = { o, b, prev: { x: o.x, z: o.z, h: o.h } }; KDRV.push(k); return k;
 }
+let SAW = false; try { SAW = sessionStorage.getItem('b2b-saw') === '1'; } catch (e) {}
+let botsScored = 0; const BOT_PTS = 25;
 const R = makeDave();
+function buildSaw() {
+  if (R.saw) return;
+  const g = new THREE.Group(); g.position.set(0.9, -0.4, 2.6); R.claw.add(g); R.saw = g;
+  const M = (c, r = 0.5, m = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const B = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  B(3.6, 2.6, 2.2, 0.6, 0.4, 0, M(0xf97316, 0.45));            // engine housing
+  B(1.2, 0.6, 2.4, 0.2, 1.9, 0, M(0x1f2937, 0.6));             // top handle
+  B(2.2, 0.5, 0.5, 0.9, -1.0, 1.1, M(0x111827, 0.6));          // pull cord box
+  B(10, 1.5, 0.35, 7.2, 0, 0, M(0xc0c4ca, 0.25, 0.8));         // guide bar
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.35, 16), M(0xc0c4ca, 0.25, 0.8)); tip.rotation.x = Math.PI / 2; tip.position.set(12.2, 0, 0); g.add(tip);
+  const chain = new THREE.Group(); g.add(chain); R.sawChain = chain; const tm = M(0x2b2f36, 0.4, 0.7);
+  for (let i = 0; i < 22; i++) for (const y of [0.85, -0.85]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.5), tm); t.position.set(2.3 + i * 0.47, y, 0); chain.add(t); }
+}
+if (SAW) buildSaw();
 // Chef D.A.V.E. is a real 16 lb (7.3 kg) body: walls stop it, and its U-shaped plow drags pieces underneath the deck
 const robotMat = new CANNON.Material('robot');
 world.addContactMaterial(new CANNON.ContactMaterial(robotMat, world.defaultMaterial, { friction: 0, restitution: 0 }));
@@ -1447,7 +1464,7 @@ function applyRoles(on) {   // Settings → Team strategies; off: every rival si
 applyRoles(true);
 
 /* ---------------- State ---------------- */
-const robot = { plate: null, cup: null, item: null, itemMesh: null };   // item: one ingredient held on its own in the claw
+const robot = { plate: null, cup: null, item: null, itemMesh: null, bot: null };   // item: one ingredient held on its own in the claw
 const qca = { pool: { grain: 0, veg: 0, fruit: 0, dairy: 0, protein: 0 }, plates: 0, cups: [], g: new THREE.Group() };
 scene.add(qca.g);
 let TUT = null;   // quick tutorial in progress
@@ -1472,7 +1489,7 @@ const inAutoZone = () => R.x > 80 && R.x < 114 && R.z > -48 && R.z < -14;
 
 function renderCarry() {   // top-left panel: appears only while you hold a plate, and shows just what you are holding
   const p = robot.plate, el = $('carry'); el.classList.toggle('on', !!(p || robot.item));
-  if (!p) { if (robot.item) { el.style.borderLeftColor = QD.blue.css; el.innerHTML = `<h2>Holding</h2><div class="stack"><span class="chip" style="background:${ING[robot.item].css}">${ING[robot.item].name}</span></div><div class="meal">In the claw</div>`; } return; }
+  if (!p) { if (robot.bot) { el.style.borderLeftColor = QD[robot.bot.q].css; el.innerHTML = `<h2>Holding</h2><div class="meal">${POS(robot.bot.q)} robot</div><div class="row">Set it down in your start area: <b>+${BOT_PTS}</b></div>`; el.classList.add('on'); return; } if (robot.item) { el.style.borderLeftColor = QD.blue.css; el.innerHTML = `<h2>Holding</h2><div class="stack"><span class="chip" style="background:${ING[robot.item].css}">${ING[robot.item].name}</span></div><div class="meal">In the claw</div>`; } return; }
   const type = classify(p.stack), c = robot.cup && robot.cup !== p.cup ? robot.cup : null;
   el.style.borderLeftColor = QD.blue.css;
   el.innerHTML = '<h2>Holding</h2><div class="stack"><div class="plate"></div>' + p.stack.map(t => `<span class="chip" style="background:${ING[t].css}">${ING[t].name}</span>`).join('') + '</div>'
@@ -1555,8 +1572,20 @@ function stepGlide(dt) {
   if (G.t >= 1) { glide = null; R.clawOpenT = false; beep(760, .06); G.done(); renderCarry(); }
 }
 function dropLoose(t) { const v = clawTip(); makePiece(t, 'blue', 'loose', new THREE.Vector3(v.x, Math.max(v.y, 2), v.z)).body.wakeUp(); }
+function grabBot(b) {   // the held robot stops, loses its collisions and rides under the claw
+  robot.bot = b; b.held = true; b.path = []; b.onArrive = null; b.face = null; b.autoRun = false; b.k.b.collisionResponse = false; R.clawOpenT = false; renderCarry(); beep(180, .25, 'sawtooth', .05);
+}
+function dropBot(score) {
+  const b = robot.bot; if (!b) return; robot.bot = null; b.held = false; b.k.b.collisionResponse = true;
+  if (score) { const h = { red: [-124, -124, 0], yellow: [124, 124, Math.PI], green: [-124, 124, 0] }[b.q]; b.x = h[0]; b.z = h[1]; b.h = h[2]; b.penT = 8; b.carry = false; b.hold.visible = false; }
+  else b.wait = 2;
+  renderCarry();
+}
+function scoreBot() { const q = robot.bot.q; dropBot(true); botsScored++; cheer(1); return `${POS(q)} robot scored! +${BOT_PTS}. It goes back to its own corner`; }
 function holdItem(t) { robot.item = t; robot.itemMesh = ingMesh(t); scene.add(robot.itemMesh); placeHeld(); renderCarry(); }
-function placeHeld() { if (!robot.itemMesh) return; const v = clawTip(); robot.itemMesh.position.set(v.x, v.y - ING[robot.item].h - 0.4, v.z); robot.itemMesh.rotation.y = R.h; }
+function placeHeld() {
+  if (robot.bot) { const t = clawTip(), f = fwd(R.h); robot.bot.x = t.x + f.x * 4; robot.bot.z = t.z + f.z * 4; robot.bot.h = R.h; }
+  if (!robot.itemMesh) return; const v = clawTip(); robot.itemMesh.position.set(v.x, v.y - ING[robot.item].h - 0.4, v.z); robot.itemMesh.rotation.y = R.h; }
 function clearHeld() { const t = robot.item; if (robot.itemMesh) scene.remove(robot.itemMesh); robot.item = null; robot.itemMesh = null; renderCarry(); return t; }
 const clawRoom = t => t !== 'water' && (robot.plate ? stackH(robot.plate.stack) + ING[t].h <= 5.01 : !robot.item);
 function intoClaw(t) {   // a harvested ingredient goes onto the plate held in the claw, or is held in the claw itself; with the claw full it drops for the plow
@@ -1585,6 +1614,7 @@ function findTarget() {
   for (const p of PLATES) if (p.loc === 'phys' && !p.fly) { stem.set(0, 6, 0); p.g.localToWorld(stem); const r = stem.distanceTo(cp); consider(r + 1, { kind: 'plate', plate: p, r }, 12); }
 
   for (const pc of PIECES) if (pc.alive && !pc.kin && !pc.attached && pc.g.position.y < 8 && !inAnyReg(pc.g.position)) { const r = pc.g.position.distanceTo(tip); consider(r + 0.5, { kind: 'piece', pc, r }, 10); }
+  if (SAW && !robot.bot) for (const b of Object.values(BOTS)) { const d = Math.hypot(b.x - tip.x, b.z - tip.z); consider(d - 2, { kind: 'bot', b }, 16); }
   if (f.x > 124 && f.z > -48 && f.z < -1) consider(6, { kind: 'shelf' });
   if (f.x > 70 && f.x < 105 && f.z > -24 && f.z < -4) consider(6.5, { kind: 'buffet' });
   if (robotInRSA() && inRSA(R.x, R.z)) consider(7, { kind: 'rsa' }, 20);
@@ -1679,7 +1709,13 @@ function plan(tg) {
       const n = PLATES.filter(x => zoneOf(x) === 'buffetB').length;
       return { text: `Place the meal on your buffet side · ${info}`, run: () => { const pl = releasePlate(); flyTo(pl, BUFFET.blue.plat, new THREE.Vector3(-10.5 + (n % 3) * 10.5, 0.4, -5.5)); return 'On the balance buffet'; } };
     }
+    case 'bot': {
+      const b = tg.b;
+      if (robot.plate || robot.item) return { text: `Set down what the claw is holding to grab ${POS(b.q)} robot`, off: 1 };
+      return { text: `Chainsaw claw: pick up ${POS(b.q)} robot`, run: () => { grabBot(b); return `Got ${POS(b.q)} robot! Set it down in your start area to score it (+${BOT_PTS})`; } };
+    }
     case 'rsa':
+      if (robot.bot) return { text: `Score ${POS(robot.bot.q)} robot: set it down in your start area (+${BOT_PTS})`, run: () => scoreBot() };
       if (!p && !robot.cup && !robot.item) return { text: underPlow().length ? 'Reverse out: the open-front plow leaves its ingredients here for your spotter' : 'Robot Start Area: anything left here goes to your spotter', off: 1 };
       return { text: 'Unload everything into the RSA for your spotter', run: () => { unloadRSA(); return 'Unloaded. Drive fully out of the RSA so your spotter can collect'; } };
   }
@@ -1864,7 +1900,9 @@ function replan(b, goal) {
   while (i < pts.length) { let k = pts.length - 1; while (k > i && !(clearSeg(cur, pts[k]) && segGap(cur, pts[k], R) > 25)) k--; out.push(pts[k]); cur = pts[k]; i = k + 1; }
   return out;
 }
+const AI_SPEED = 0.46, AI_WAIT = 3.0;   // rival tempo: slower driving and longer stops keep the computer teams near 60 points a match
 function stepBot(b, dt, elapsed) {
+  if (b.held) return;   // dangling from the chainsaw claw
   if (b.penT > 0) { b.penT -= dt; return; }   // disabled after a foul
   if (b.face) {   // autonomous run: turn to face the table, settle, then set the meal down
     const F = b.face, want = Math.atan2(-(F.z - b.z), F.x - b.x), dh = Math.atan2(Math.sin(want - b.h), Math.cos(want - b.h));
@@ -1889,10 +1927,10 @@ function stepBot(b, dt, elapsed) {
       w = b.path[0];
     }
     b.blocked = 0;
-    if (driveTo(b, w.x, w.z, dt, 26 * (0.8 + 0.45 * diff), b.arcN > 0)) { if (b.arcN > 0) b.arcN--; b.path.shift(); if (!b.path.length && b.onArrive) { const fn = b.onArrive; b.onArrive = null; fn(); } }
+    if (driveTo(b, w.x, w.z, dt, 26 * (0.8 + 0.45 * diff) * AI_SPEED, b.arcN > 0)) { if (b.arcN > 0) b.arcN--; b.path.shift(); if (!b.path.length && b.onArrive) { const fn = b.onArrive; b.onArrive = null; fn(); } }
     return;
   }
-  if (b.wait > 0) { b.wait -= dt * (1 + diff); return; }
+  if (b.wait > 0) { b.wait -= dt * (1 + diff) / AI_WAIT; return; }
   const north = b.q === 'red';
   const task = b.tasks.find(t => !t.done && elapsed >= t.t);
   if (task && !b.carry) {
@@ -1992,14 +2030,20 @@ function caution(key, msg, lvl = 1) {             // lvl 1 heads-up · lvl 2 las
 }
 function penalty20(rule) {
   if (state !== 'play' || TUT || DQ.blue) return;
-  penN++; penT = 20; $('pen').classList.remove('dq');
-  setPen('20-second penalty', `${rule[0].toUpperCase() + rule.slice(1)} · controller handed to the referee`);
-  rumble(600, 1); toast(`Foul: ${rule}. 20-second penalty`, 'bad'); beep(200, .4, 'sawtooth', .05);
+  penN++;
+  if (penN >= PEN_LIMIT) { dqNow(`${PEN_LIMIT} penalties in one match (the last: ${rule})`); return; }
+  penT = 20; $('pen').classList.remove('dq');
+  setPen(`20-second penalty · ${penN} of ${PEN_LIMIT}`, `${rule[0].toUpperCase() + rule.slice(1)} · controller handed to the referee`);
+  rumble(600, 1); toast(penN === PEN_LIMIT - 1 ? `Foul: ${rule}. 20-second penalty. One more penalty and you're disqualified!` : `Foul: ${rule}. 20-second penalty (${penN} of ${PEN_LIMIT})`, 'bad'); beep(200, .4, 'sawtooth', .05);
 }
 let penGrace = 0;
 function disqualify(rule) {   // the fouls that used to disqualify now cost a 20-second penalty, with 4 s afterwards to get clear before the same foul counts again
   if (state !== 'play' || TUT || DQ.blue || penT > 0 || elapsed < penGrace) return;
-  penalty20(rule); penGrace = elapsed + 24; return;
+  penalty20(rule); penGrace = elapsed + 24;
+}
+const PEN_LIMIT = 4;   // the 4th penalty in a match is a disqualification
+function dqNow(rule) {
+  if (state !== 'play' || TUT || DQ.blue) return;
   DQ.blue = rule; penT = 0; auto = null; $('banner').style.display = 'none'; $('caution').className = '';
   setPen('DISQUALIFIED', rule[0].toUpperCase() + rule.slice(1)); $('penT').textContent = 'DQ'; $('pen').classList.add('dq'); $('pen').style.display = 'flex';
   rumble(900, 1); beep(160, .9, 'sawtooth', .06);
@@ -2023,6 +2067,7 @@ function pushBots(dt) {
 /* ---- A rival that keeps pushing you is stopped by the referee ---- */
 function botPushFouls(dt) {
   for (const b of Object.values(BOTS)) {
+    if (b.held) continue;
     const dx = R.x - b.x, dz = R.z - b.z, d = Math.hypot(dx, dz);
     const toward = d > 0.01 ? ((b.x - b.px) * dx + (b.z - b.pz) * dz) / d : 0;
     if (!(d < 25 && toward > 0.01)) { b.pushAmt = Math.max(0, (b.pushAmt || 0) - dt * 4); continue; }
@@ -2216,6 +2261,7 @@ function score(q = 'blue') {
   add('Water irrigation valve released', s.valveOpen ? 1 : 0, 4);
   add('Harvest: vegetable tray emptied', countIn(q, 'veg') ? 0 : 1, 4); add('Harvest: fruit vines picked', vineFruit(q).length ? 0 : 1, 4);
   add('Harvest: fridge emptied (dairy, protein)', countIn(q, 'fridge') ? 0 : 1, 8); add('Harvest: breadbox emptied, no grain resting on it', countIn(q, 'bread') ? 0 : 1, 8);
+  if (q === 'blue') add('Robots scored with the chainsaw claw', botsScored, BOT_PTS);
   if (q === 'blue' && penN) rows.push(['20-second penalties (time lost, no points)', penN, 0]);
   if (DQ[q]) { rows.push([`Disqualified: ${DQ[q]}`, '', -total]); total = 0; }
   return { rows, total };
@@ -2274,7 +2320,7 @@ function pollPad() {
   pad.r = -dz(ax[std ? 3 : raw.ry] || 0);
   pad.lx = dz(ax[0] || 0);   // left stick sideways: only used to move around menus
   const M = std ? MAP_STD : raw.b;
-  const press = (k, pr) => { if (pr && !pad.prev[k]) edge[k] = true; if (!!pad.prev[k] !== pr) keys[k] = pr; pad.prev[k] = pr; };
+  const press = (k, pr) => { if (pr && !pad.prev[k]) { edge[k] = true; if (['UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'B'].includes(k)) konami(k); } if (!!pad.prev[k] !== pr) keys[k] = pr; pad.prev[k] = pr; };
   let active = Math.abs(pad.l) > 0.3 || Math.abs(pad.r) > 0.3;
   for (const k in M) { const b = gp.buttons[M[k]]; const pr = !!b && (b.pressed || b.value > 0.3); if (pr) active = true; press(k, pr); }
   if (active) poke();
@@ -2325,7 +2371,15 @@ function setMode(m) {
 function setPadText(t, ok) { $('padLine').textContent = t; $('padLine').className = 'st' + (ok ? ' ok' : ''); $('padState').textContent = t; $('padState').className = ok ? 'ok' : ''; }
 const KB = {};   // keyboard driving keys held
 const KMAP = { KeyE: 'A', Space: 'A', Enter: 'START', KeyG: 'X', KeyB: 'B', KeyT: 'Y', KeyQ: 'LB', KeyZ: 'LT', KeyR: 'RB', KeyF: 'RT', KeyC: 'BACK', Escape: 'START', KeyP: 'START', ShiftLeft: 'LS', ShiftRight: 'RS' };
+/* ---- Secret: the Konami code (up up down down left right left right B A, keyboard or controller) bolts a chainsaw onto the claw.
+   With it the claw can lift the other robots; set one down in your Robot Start Area to score it ---- */
+const KONAMI = ['UP', 'UP', 'DOWN', 'DOWN', 'LEFT', 'RIGHT', 'LEFT', 'RIGHT', 'B', 'A'], KSEQ = [];
+function konami(k) {
+  KSEQ.push(k); if (KSEQ.length > KONAMI.length) KSEQ.shift();
+  if (!SAW && KSEQ.join() === KONAMI.join()) { SAW = true; try { sessionStorage.setItem('b2b-saw', '1'); } catch (e) {} buildSaw(); toast('Konami code! Chainsaw claw unlocked: pick up the other robots and score them in your start area', 'gold'); rumble(700, 1); beep(330, .15, 'sawtooth', .06); setTimeout(() => beep(660, .3, 'sawtooth', .06), 150); }
+}
 addEventListener('keydown', e => {
+  { const kk = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyB: 'B', KeyA: 'A' }[e.code]; if (!e.repeat && !(e.target && e.target.type === 'text')) konami(kk || '-'); }
   poke();
   if (e.target && e.target.type === 'text') { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); return; }   // typing the title: letters are text, not game buttons
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -2749,6 +2803,7 @@ function setClaw(open) {
     R.clawOpenT = true; const pl = releasePlate(); dropPlate(pl);
     toast(classify(pl.stack) ? 'Meal released: it lands wherever physics puts it' : 'Plate released'); beep(600, .06); renderCarry(); return;
   }
+  if (open && robot.bot) { R.clawOpenT = true; const q = robot.bot.q; dropBot(false); toast(`Dropped ${POS(q)} robot`); return; }
   if (open && robot.item) {   // opening the claw lets go of a single held ingredient: onto your plate on the floor if one is right there, else it drops
     const t0 = clawTip(), bad = checkDropZone(t0.x, t0.z); if (bad) { toast(bad, 'bad'); return; }
     R.clawOpenT = true; const t = clearHeld(), fp = floorPlate();
@@ -3004,7 +3059,8 @@ function update(dt) {
   R.g.updateMatrixWorld(true);
   if (robot.plate) { R.claw.getWorldPosition(tmp); robot.plate.g.position.set(tmp.x, Math.max(0, tmp.y - 6.4), tmp.z); robot.plate.g.rotation.set(0, R.h, 0); }
   stepGlide(dt); placeHeld();
-  for (const b of Object.values(BOTS)) { const mv = b.lx !== b.x || b.lz !== b.z; b.lx = b.x; b.lz = b.z; b.g.position.set(b.x, 0, b.z); b.g.rotation.y = b.h; b.anim(elapsed, b.hold.visible, mv); }
+  if (R.sawChain) R.sawChain.position.x = (R.sawChain.position.x + dt * 6) % 0.47;   // the chain runs
+  for (const b of Object.values(BOTS)) { const mv = b.lx !== b.x || b.lz !== b.z; b.lx = b.x; b.lz = b.z; b.g.position.set(b.x, b.held ? Math.max(0, clawTip().y - 13) : 0, b.z); b.g.rotation.y = b.h; b.anim(elapsed, b.hold.visible, mv); }
   // station animations
   for (const q of QN) {
     const s = S[q];
