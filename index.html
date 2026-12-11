@@ -617,13 +617,14 @@ function solidify(root) {
     const h = halfOf(o); if (!h) continue;
     const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC });
     b.addShape(new CANNON.Box(V3(h.x, h.y, h.z))); b.position.set(_p.x, _p.y, _p.z); b.quaternion.set(_q.x, _q.y, _q.z, _q.w);
-    world.addBody(b);
+    world.addBody(b); o.userData.body = b; SOLIDS.push(o);
   }
 }
+const SOLIDS = [];   // every solid field part (the chainsaw can break any of them)
 const KM = []; // kinematic bodies that follow animated meshes (doors, slider, buffet platform, valve gate)
 function kinGroup(group) {
   group.userData.noSolid = true; group.updateMatrixWorld(true); const list = [];
-  group.traverse(o => { if (!o.isMesh) return; const h = halfOf(o); if (!h) return; const b = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC }); b.addShape(new CANNON.Box(V3(h.x, h.y, h.z))); world.addBody(b); const e = { mesh: o, body: b }; KM.push(e); list.push(e); });
+  group.traverse(o => { if (!o.isMesh) return; const h = halfOf(o); if (!h) return; const b = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC }); b.addShape(new CANNON.Box(V3(h.x, h.y, h.z))); world.addBody(b); const e = { mesh: o, body: b }; o.userData.kin = e; SOLIDS.push(o); KM.push(e); list.push(e); });
   return list;
 }
 function syncKM() { for (const e of KM) { if (e.dead) continue; e.mesh.matrixWorld.decompose(_p, _q, _s); e.body.position.set(_p.x, _p.y, _p.z); e.body.quaternion.set(_q.x, _q.y, _q.z, _q.w); } }
@@ -1249,7 +1250,8 @@ function buildBuffet(q, g) {
 }
 
 // extra-thick border colliders behind the 1x4 field border so nothing tunnels out
-for (const [x, z, hx, hz] of [[0, -148, 152, 4], [0, 148, 152, 4], [-148, 0, 4, 152], [148, 0, 4, 152]]) { const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC }); b.addShape(new CANNON.Box(V3(hx, 6, hz))); b.position.set(x, 6, z); world.addBody(b); }
+const BORDER = {}, OPEN = {};   // side → thick collider; which sides the chainsaw has broken open
+for (const [x, z, hx, hz, k] of [[0, -148, 152, 4, 'z0'], [0, 148, 152, 4, 'z1'], [-148, 0, 4, 152, 'x0'], [148, 0, 4, 152, 'x1']]) { const b = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC }); b.addShape(new CANNON.Box(V3(hx, 6, hz))); b.position.set(x, 6, z); world.addBody(b); BORDER[k] = b; }
 // dining tables 3 x 3 (12 in tops, 24 in aisles)
 const TABLES = [];
 for (const tx of [-36, 0, 36]) for (const tz of [-36, 0, 36]) {
@@ -1602,9 +1604,23 @@ function cutBuffet(bk) {   // cut in half: anything on it drops to the floor, th
     DEBRIS.push({ o: half, world: true, v: new THREE.Vector3(0, 8, s * 14).applyQuaternion(wq), w: new THREE.Vector3(s * 3.2, 0, 0), t: 0 });
   }
   B.plat.position.y -= 60;   // the real platform (and its colliders) drops out of the way
+  { _bb2.set(wp.clone().addScalar(-17), wp.clone().addScalar(17)); for (let k = COL.length - 1; k >= 0; k--) { const c = COL[k]; if (_bb2.max.x > c.x0 && _bb2.min.x < c.x1 && _bb2.max.z > c.z0 && _bb2.min.z < c.z1 && c.x1 - c.x0 > 25) COL.splice(k, 1); } }
   sparks(wp); beep(150, .5, 'sawtooth', .07); rumble(600, 1);
   toast('Balance buffet cut in half!', 'gold');
 }
+const _bb2 = new THREE.Box3();
+function boxOf(o) { if (o.userData.kin || !o.userData.bb) { o.updateMatrixWorld(true); o.userData.bb = (o.userData.bb || new THREE.Box3()).setFromObject(o); } return o.userData.bb; }
+function breakPart(o) {   // knocked loose: its collider is gone, and it falls to the floor as loose debris
+  const i = SOLIDS.indexOf(o); if (i >= 0) SOLIDS.splice(i, 1);
+  const bb = boxOf(o).clone();
+  if (o.userData.body) { world.removeBody(o.userData.body); o.userData.body = null; }
+  if (o.userData.kin) { o.userData.kin.dead = true; world.removeBody(o.userData.kin.body); o.userData.kin = null; }
+  for (let k = COL.length - 1; k >= 0; k--) { const c = COL[k]; if (bb.max.x > c.x0 - 0.5 && bb.min.x < c.x1 + 0.5 && bb.max.z > c.z0 - 0.5 && bb.min.z < c.z1 + 0.5) COL.splice(k, 1); }
+  for (const [k, hit] of [['x0', bb.min.x < -142], ['x1', bb.max.x > 142], ['z0', bb.min.z < -142], ['z1', bb.max.z > 142]]) if (hit && !OPEN[k] && bb.max.y < 8 && (bb.max.x - bb.min.x > 20 || bb.max.z - bb.min.z > 20)) { OPEN[k] = true; world.removeBody(BORDER[k]); }
+  scene.attach(o); o.userData.noSolid = true;
+  DEBRIS.push({ o, world: true, v: new THREE.Vector3((Math.random() - .5) * 30, 10 + Math.random() * 20, (Math.random() - .5) * 30), w: new THREE.Vector3((Math.random() - .5) * 4, (Math.random() - .5) * 4, (Math.random() - .5) * 4), t: 0 });
+}
+let sawBuzz = 0;
 function stepSaw(dt) {
   for (let i = DEBRIS.length - 1; i >= 0; i--) {   // pieces fall and settle
     const d = DEBRIS[i]; d.t += dt;
@@ -1617,6 +1633,12 @@ function stepSaw(dt) {
   if (!SAW || !R.saw || state !== 'play' || TUT) return;
   const pts = sawPoints();
   for (const b of Object.values(BOTS)) if (!b.cut && !b.held && pts.some(p => p.y < 16 && Math.hypot(p.x - b.x, p.z - b.z) < 10)) cutBot(b);
+  let broke = 0;
+  for (let i = SOLIDS.length - 1; i >= 0; i--) {   // any solid field part the blade touches breaks
+    const o = SOLIDS[i]; if (!o || !o.parent) continue; let up = o.parent; while (up && up !== scene) { if (up === VENUE || up === R.g || up === BUFFET.blue.plat || up === BUFFET.red.plat) break; up = up.parent; } if (up !== scene) continue;
+    const bb = boxOf(o); if (pts.some(p => bb.distanceToPoint(p) < 0.6)) { breakPart(o); broke++; }
+  }
+  if (broke) { sparks(pts[3]); if ((sawBuzz -= dt) <= 0) { sawBuzz = 0.25; beep(170, .15, 'sawtooth', .05); rumble(120, .5); } }
   for (const bk of ['blue', 'red']) { const B = BUFFET[bk]; if (B.cut) continue; for (const p of pts) { const l = B.plat.worldToLocal(_sp2.copy(p)); if (Math.abs(l.x) < 16 && Math.abs(l.z) < 11 && l.y > -2 && l.y < 4.5) { cutBuffet(bk); break; } } }
 }
 function grabBot(b) {   // the held robot stops, loses its collisions and rides under the claw
@@ -2872,12 +2894,12 @@ const clock = new THREE.Clock(); let promptCur = null, lastTxt = '';
 const camPos = new THREE.Vector3(200, 160, -200), camLook = new THREE.Vector3();
 function collide(o) {
   const RR = 11.5;
-  o.x = clamp(o.x, -143.25 + RR, 143.25 - RR); o.z = clamp(o.z, -143.25 + RR, 143.25 - RR);
+  o.x = clamp(o.x, OPEN.x0 ? -1e4 : -143.25 + RR, OPEN.x1 ? 1e4 : 143.25 - RR); o.z = clamp(o.z, OPEN.z0 ? -1e4 : -143.25 + RR, OPEN.z1 ? 1e4 : 143.25 - RR);
   for (const c of COL) {
     const cx = clamp(o.x, c.x0, c.x1), cz = clamp(o.z, c.z0, c.z1), dx = o.x - cx, dz = o.z - cz, d2 = dx * dx + dz * dz;
     if (d2 < RR * RR) { if (d2 > 1e-6) { const d = Math.sqrt(d2); o.x = cx + dx / d * RR; o.z = cz + dz / d * RR; } else o.z = c.z0 - RR; }
   }
-  for (const b of Object.values(BOTS)) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d < 24 && d > 0.01) { o.x = b.x + dx / d * 24; o.z = b.z + dz / d * 24; } }
+  for (const b of Object.values(BOTS)) { if (b.cut || b.held || b === o) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d < 24 && d > 0.01) { o.x = b.x + dx / d * 24; o.z = b.z + dz / d * 24; } }
 }
 function teleport(x, z, h) { teleport.n = (teleport.n || 0) + 1; R.x = x; R.z = z; R.h = h; R.bh = h; R.body.position.set(x, 0.02, z); R.body.velocity.set(0, 0, 0); }
 const _cq = new CANNON.Quaternion(), YAX = V3(0, 1, 0);
