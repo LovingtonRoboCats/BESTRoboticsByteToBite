@@ -283,8 +283,8 @@ body.glass #demo .dPress{border-radius:14px;-webkit-backdrop-filter:blur(8px);ba
 @keyframes dBlink{50%{opacity:0}}
 @keyframes dIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){#demo .dPress,#demo .dTag::before,#demo .dCap.in{animation:none}}
-#sTitle,#sSub{font:600 14px Barlow,system-ui;color:var(--ink);background:var(--tile);border:2px solid var(--line);padding:6px 8px;min-height:36px;width:min(220px,42vw)}
-body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);border-radius:10px}
+#sTitle,#sSub,#sQrMsg{font:600 14px Barlow,system-ui;color:var(--ink);background:var(--tile);border:2px solid var(--line);padding:6px 8px;min-height:36px;width:min(220px,42vw)}
+body.glass #sTitle,body.glass #sSub,body.glass #sQrMsg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);border-radius:10px}
 /* the bottom prompt and the control strip, sized by Settings → Guide size (--gs, 3 = 300%); Settings → UI size zooms every panel (--ui) */
 #prompt,body.touch #prompt{font-size:calc(14px * var(--gs,1));padding:calc(5.3px * var(--gs,1)) calc(10px * var(--gs,1));width:max-content;max-width:calc(96vw / var(--ui,1));line-height:1.2}
 #prompt .gb,#prompt .gp,#keys .gb,#keys .gp{min-width:calc(20px * var(--gs,1));height:calc(20px * var(--gs,1));padding:0 calc(5px * var(--gs,1));font-size:calc(12px * var(--gs,1));margin-right:calc(4.5px * var(--gs,1));vertical-align:calc(-4px * var(--gs,1))}
@@ -295,7 +295,10 @@ body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-colo
 body.qr .qrCard{display:block}
 #demo .dSide{display:none}
 body.qr #demo .dSide{display:block;position:absolute;left:0;top:0;bottom:0;width:30vw;background:linear-gradient(180deg,rgba(14,34,20,.92),rgba(8,11,16,.94));border-right:4px solid #4c9a3f;box-shadow:10px 0 30px rgba(0,0,0,.35)}
-#qrDemo{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(24vw,48vh);padding:1.2vw;border-radius:clamp(12px,1.6vw,22px);pointer-events:none}   /* in the demo: a big card in the left panel, about a quarter of the screen wide */
+body.qr #demo .dSide{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,26px)}
+#demo .qrMsg{max-width:26vw;text-align:center;font:800 clamp(20px,3vw,42px)/1.08 "Barlow Condensed",system-ui;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);overflow-wrap:anywhere}   /* the message above the demo QR code (Settings → QR message) */
+#demo .qrMsg::after{content:'';display:block;margin:clamp(8px,1.4vh,14px) auto 0;width:0;height:0;border-left:clamp(10px,1.2vw,16px) solid transparent;border-right:clamp(10px,1.2vw,16px) solid transparent;border-top:clamp(12px,1.4vw,18px) solid #4c9a3f}
+#qrDemo{position:static;transform:none;flex:none;width:min(24vw,48vh);padding:1.2vw;border-radius:clamp(12px,1.6vw,22px);pointer-events:none}   /* in the demo: a big card in the left panel, about a quarter of the screen wide */
 body.qr.demo #demo .dHead,body.qr.demo #demo .dPress,body.qr.demo #demo .dCap,body.qr.demo #hud{left:65%}   /* text centred over the part of the screen right of the panel */
 body.qr.demo #demo .dCap{width:min(1000px,66vw)}
 .qrCard .qc{padding:7px;background:linear-gradient(#4c9a3f,#4c9a3f) left top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/4px 22px no-repeat}
@@ -377,8 +380,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
     <div class="kicker">Saved on this device</div>
     <h1 style="font-size:44px">Settings</h1>
     <div class="set">
-      <label class="srow"><span>Title<small>The name on the main menu, also shown at the top of the demo</small></span><input type="text" id="sTitle" maxlength="40" placeholder="BEST Robotics 2026 • Byte to Byte" autocomplete="off" spellcheck="false"></label>
-      <label class="srow"><span>Subtitle<small>The small line above the title</small></span><input type="text" id="sSub" maxlength="60" placeholder="CultivATE • Team #2308" autocomplete="off" spellcheck="false"></label>
+      
       <label class="srow"><span>Sound volume<small>Beeps, buzzers and the crowd</small></span><input type="range" id="sVol" min="0" max="100" step="5"><output id="sVolO">100%</output></label>
       <label class="srow"><span>Crowd noise<small>The roar from the stands when points go up</small></span><input type="checkbox" id="sCrowd"></label>
       <label class="srow"><span>Controller rumble<small>Vibration on fouls and big scores</small></span><input type="checkbox" id="sRumble"></label>
@@ -2535,7 +2537,7 @@ function awakeStatus() {   // shown under the setting, so you can see what is ke
 for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(ev, () => keepAwake(true), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });   // the lock drops when the tab is hidden
 setInterval(() => keepAwake(), 8000);   // keep trying: re-take the lock and restart the video if anything stopped them
-const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
+const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', qrMsg: '', awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
 SET.bg = 'arena';   // the Coliseum is the only background now
 if (SET.setv !== 2 && SET.setv !== 3) { SET.ctrlOnly = false; SET.setv = 2; }
 if (SET.setv !== 3) { SET.uiSize = 100; SET.guide = 100; SET.setv = 3; }   // UI size and guide size reset to 100% once   // Controller only used to default to on: switch it off once on devices that saved the old default
@@ -2553,13 +2555,14 @@ function applySettings() {
   document.body.classList.toggle('glass', SET.ui === 'glass');
   SET.bg = 'arena'; applyBg(SET.bg);
   if (typeof keepAwake === 'function') { if (SET.awake === false) letSleep(); else keepAwake(); awakeStatus(); }
-  $('title').dataset.t = $('dHead').textContent = (SET.title || '').trim() || 'BEST Robotics 2026 • Byte to Byte';
-  $('subtitle').textContent = (SET.sub || '').trim() || 'CultivATE • Team #2308';
+  $('title').dataset.t = $('dHead').textContent = (($('sTitle') && SET.title) || '').trim() || 'BEST Robotics 2026 • Byte to Byte';
+  $('subtitle').textContent = (($('sSub') && SET.sub) || '').trim() || 'CultivATE • Team #2308';
+  if ($('qrMsg')) $('qrMsg').textContent = (SET.qrMsg || '').trim() || 'Scan to play the game remotely';
   fitTitle();
 }
 function setOpen() { return $('settings').style.display === 'flex'; }
 function openSettings() {
-  $('sVol').value = SET.vol; $('sZoom').value = SET.zoom; $('sUiSz').value = SET.uiSize; $('sGuide').value = SET.guide; $('sCrowd').checked = SET.crowd; $('sRumble').checked = SET.rumble; $('sCam').value = SET.cam; $('sGfx').value = SET.gfx; $('sMini').checked = SET.mini; $('sStrip').checked = SET.strip; $('sUi').value = SET.ui; $('sRoles').checked = SET.roles !== false; $('sAwake').checked = SET.awake !== false; $('sCtrl').checked = SET.ctrlOnly === true; $('sTitle').value = SET.title || ''; $('sSub').value = SET.sub || '';
+  $('sVol').value = SET.vol; $('sZoom').value = SET.zoom; $('sUiSz').value = SET.uiSize; $('sGuide').value = SET.guide; $('sCrowd').checked = SET.crowd; $('sRumble').checked = SET.rumble; $('sCam').value = SET.cam; $('sGfx').value = SET.gfx; $('sMini').checked = SET.mini; $('sStrip').checked = SET.strip; $('sUi').value = SET.ui; $('sRoles').checked = SET.roles !== false; $('sAwake').checked = SET.awake !== false; $('sCtrl').checked = SET.ctrlOnly === true; if ($('sTitle')) { $('sTitle').value = SET.title || ''; $('sSub').value = SET.sub || ''; } if ($('sQrMsg')) $('sQrMsg').value = SET.qrMsg || '';
   $('sBest').textContent = best ? best + ' points' : 'None saved yet'; $('sReset').disabled = !best; $('sReset').textContent = 'Reset';
   $('settings').style.display = 'flex'; $('setClose').focus();
   for (const k in edge) edge[k] = false;   // the key that opened the menu must not also start the match
@@ -2582,8 +2585,9 @@ $('sUi').onchange = e => { SET.ui = e.target.value; applySettings(); };
 $('sRoles').onchange = e => { SET.roles = e.target.checked; applySettings(); if (state !== 'menu') applyRoles(SET.roles); };   // from the pause menu it takes effect straight away
 $('sAwake').onchange = e => { SET.awake = e.target.checked; applySettings(); };
 $('sCtrl').onchange = e => { SET.ctrlOnly = e.target.checked; applySettings(); setMode(CTRL() || pad.on ? 'pad' : MOBILE ? 'touch' : 'kbm'); };
-$('sTitle').oninput = e => { SET.title = e.target.value; applySettings(); };
-$('sSub').oninput = e => { SET.sub = e.target.value; applySettings(); };
+if ($('sTitle')) $('sTitle').oninput = e => { SET.title = e.target.value; applySettings(); };
+if ($('sSub')) $('sSub').oninput = e => { SET.sub = e.target.value; applySettings(); };
+if ($('sQrMsg')) $('sQrMsg').oninput = e => { SET.qrMsg = e.target.value; applySettings(); };
 $('sReset').onclick = () => { try { localStorage.removeItem('b2b-best'); } catch (e) {} best = 0; $('sBest').textContent = 'None saved yet'; $('sReset').disabled = true; $('sReset').textContent = 'Cleared'; };
 applySettings();
 
