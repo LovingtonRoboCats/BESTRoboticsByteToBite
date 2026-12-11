@@ -1426,7 +1426,7 @@ let botsScored = 0; const BOT_PTS = 25;
 const R = makeDave();
 function buildSaw() {
   if (R.saw) return;
-  const g = new THREE.Group(); g.position.set(0.9, -0.4, 2.6); R.claw.add(g); R.saw = g;
+  const g = new THREE.Group(); g.position.set(24.4, 0, -2.1); R.claw.parent.add(g); R.saw = g;   // bolted to the end of the arm, pointing the way the arm points
   const M = (c, r = 0.5, m = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   const B = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
   B(3.6, 2.6, 2.2, 0.6, 0.4, 0, M(0xf97316, 0.45));            // engine housing
@@ -1572,6 +1572,53 @@ function stepGlide(dt) {
   if (G.t >= 1) { glide = null; R.clawOpenT = false; beep(760, .06); G.done(); renderCarry(); }
 }
 function dropLoose(t) { const v = clawTip(); makePiece(t, 'blue', 'loose', new THREE.Vector3(v.x, Math.max(v.y, 2), v.z)).body.wakeUp(); }
+const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sp2 = new THREE.Vector3(), DEBRIS = [];
+function sawPoints() {   // points along the chainsaw's bar, in world space
+  R.saw.updateMatrixWorld(true); const pts = [];
+  for (let i = 0; i <= 5; i++) pts.push(R.saw.localToWorld(new THREE.Vector3(2.3 + i * 1.98, 0, 0)));
+  return pts;
+}
+function sparks(p, c = 0xffb020) {
+  const g = new THREE.BufferGeometry(), n = 40, pos = new Float32Array(n * 3), vel = [];
+  for (let i = 0; i < n; i++) { pos.set([p.x, p.y, p.z], i * 3); vel.push(new THREE.Vector3((Math.random() - .5) * 60, Math.random() * 50, (Math.random() - .5) * 60)); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: c, size: 1.4, transparent: true, depthWrite: false })); scene.add(pts);
+  DEBRIS.push({ sparks: pts, vel, t: 0 });
+}
+function cutBot(b) {   // sliced apart: every part of the robot flies off and lands on the floor; it's out for the rest of the match
+  b.cut = true; b.path = []; b.onArrive = null; b.face = null; b.hold.visible = false; b.k.b.collisionResponse = false;
+  if (b.autoRun) { b.autoRun = false; for (const t of TABLES) if (t.occ === b.q && !PLATES.some(p => p.auto === t.id)) t.occ = null; }
+  for (const m of [...b.g.children]) { if (m === b.hold) continue; DEBRIS.push({ o: m, v: new THREE.Vector3((Math.random() - .5) * 50, 25 + Math.random() * 35, (Math.random() - .5) * 50), w: new THREE.Vector3((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9), t: 0 }); }
+  sparks(new THREE.Vector3(b.x, 6, b.z)); beep(140, .5, 'sawtooth', .07); rumble(700, 1); cheer(0.8);
+  toast(`${POS(b.q)} robot cut to pieces! It's out for the rest of the match`, 'gold');
+}
+function cutBuffet(bk) {   // cut in half: anything on it drops to the floor, the two halves fall, and it no longer scores
+  const B = BUFFET[bk]; if (B.cut) return; B.cut = true; B.plat.updateMatrixWorld(true);
+  for (const p of PLATES) if (p !== robot.plate && (p.g.parent === B.plat || (p.body && zoneOf(p).startsWith('buffet') && BUF_OF[p.q] && BUF_OF[p.q][0] === bk))) { const i = FLY.indexOf(p); if (i >= 0) FLY.splice(i, 1); p.fly = null; p.loc = 'phys'; scene.attach(p.g); p.g.position.y += 1; plateBody(p, false); p.body.wakeUp(); }
+  const wp = B.plat.getWorldPosition(new THREE.Vector3()), wq = B.plat.getWorldQuaternion(new THREE.Quaternion());
+  for (const s of [-1, 1]) {   // two half boards
+    const half = new THREE.Mesh(new THREE.BoxGeometry(32, 0.35, 11), new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.6 }));
+    half.castShadow = true; half.quaternion.copy(wq); half.position.copy(wp).add(new THREE.Vector3(0, 0, s * 5.5).applyQuaternion(wq)); scene.add(half);
+    DEBRIS.push({ o: half, world: true, v: new THREE.Vector3(0, 8, s * 14).applyQuaternion(wq), w: new THREE.Vector3(s * 3.2, 0, 0), t: 0 });
+  }
+  B.plat.position.y -= 60;   // the real platform (and its colliders) drops out of the way
+  sparks(wp); beep(150, .5, 'sawtooth', .07); rumble(600, 1);
+  toast('Balance buffet cut in half!', 'gold');
+}
+function stepSaw(dt) {
+  for (let i = DEBRIS.length - 1; i >= 0; i--) {   // pieces fall and settle
+    const d = DEBRIS[i]; d.t += dt;
+    if (d.sparks) { const a = d.sparks.geometry.attributes.position; for (let k = 0; k < d.vel.length; k++) { d.vel[k].y -= 120 * dt; a.array[k * 3] += d.vel[k].x * dt; a.array[k * 3 + 1] = Math.max(0.2, a.array[k * 3 + 1] + d.vel[k].y * dt); a.array[k * 3 + 2] += d.vel[k].z * dt; } a.needsUpdate = true; d.sparks.material.opacity = Math.max(0, 1 - d.t / 0.9); if (d.t > 0.9) { scene.remove(d.sparks); DEBRIS.splice(i, 1); } continue; }
+    const o = d.o, floor = d.world ? 0.3 : 0.6;
+    if (d.rest) continue;
+    d.v.y -= 160 * dt; o.position.addScaledVector(d.v, dt); o.rotation.x += d.w.x * dt; o.rotation.y += d.w.y * dt; o.rotation.z += d.w.z * dt;
+    if (o.position.y < floor && d.v.y < 0) { o.position.y = floor; d.v.multiplyScalar(0.35); d.v.y = Math.abs(d.v.y) < 6 ? 0 : -d.v.y; d.w.multiplyScalar(0.4); if (d.v.length() < 3) d.rest = true; }
+  }
+  if (!SAW || !R.saw || state !== 'play' || TUT) return;
+  const pts = sawPoints();
+  for (const b of Object.values(BOTS)) if (!b.cut && !b.held && pts.some(p => p.y < 16 && Math.hypot(p.x - b.x, p.z - b.z) < 10)) cutBot(b);
+  for (const bk of ['blue', 'red']) { const B = BUFFET[bk]; if (B.cut) continue; for (const p of pts) { const l = B.plat.worldToLocal(_sp2.copy(p)); if (Math.abs(l.x) < 16 && Math.abs(l.z) < 11 && l.y > -2 && l.y < 4.5) { cutBuffet(bk); break; } } }
+}
 function grabBot(b) {   // the held robot stops, loses its collisions and rides under the claw
   robot.bot = b; b.held = true; b.path = []; b.onArrive = null; b.face = null; b.autoRun = false; b.k.b.collisionResponse = false; R.clawOpenT = false; renderCarry(); beep(180, .25, 'sawtooth', .05);
 }
@@ -1614,7 +1661,7 @@ function findTarget() {
   for (const p of PLATES) if (p.loc === 'phys' && !p.fly) { stem.set(0, 6, 0); p.g.localToWorld(stem); const r = stem.distanceTo(cp); consider(r + 1, { kind: 'plate', plate: p, r }, 12); }
 
   for (const pc of PIECES) if (pc.alive && !pc.kin && !pc.attached && pc.g.position.y < 8 && !inAnyReg(pc.g.position)) { const r = pc.g.position.distanceTo(tip); consider(r + 0.5, { kind: 'piece', pc, r }, 10); }
-  if (SAW && !robot.bot) for (const b of Object.values(BOTS)) { const d = Math.hypot(b.x - tip.x, b.z - tip.z); consider(d - 2, { kind: 'bot', b }, 16); }
+  if (SAW && !robot.bot) for (const b of Object.values(BOTS)) { if (b.cut) continue; const d = Math.hypot(b.x - tip.x, b.z - tip.z); consider(d - 2, { kind: 'bot', b }, 16); }
   if (f.x > 124 && f.z > -48 && f.z < -1) consider(6, { kind: 'shelf' });
   if (f.x > 70 && f.x < 105 && f.z > -24 && f.z < -4) consider(6.5, { kind: 'buffet' });
   if (robotInRSA() && inRSA(R.x, R.z)) consider(7, { kind: 'rsa' }, 20);
@@ -1675,14 +1722,15 @@ function plan(tg) {
     }
     case 'piece': {
       const pc = tg.pc;
-      if (inDining(pc.g.position.x, pc.g.position.z)) return { text: '⚠ This piece is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a game piece in the Dining Room'); } };
+      if (!SAW && inDining(pc.g.position.x, pc.g.position.z)) return { text: '⚠ This piece is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a game piece in the Dining Room'); } };
       if (!clawRoom(pc.t)) return { text: `Loose ${pc.t === 'water' ? 'water ball' : ING[pc.t].name.toLowerCase()}: drive over it and the plow pushes it along${robot.item ? ' (the claw is holding something)' : ''}`, off: 1 };
       return { text: `Pick up the loose ${ING[pc.t].name.toLowerCase()} ${dest}`, run: () => { grabPiece(pc, () => { takeOrDrop(pc.t); say(ING[pc.t].name + ' picked up'); }); } };
     }
     case 'plate': {
       const pl = tg.plate;
-      if (inDining(pl.g.position.x, pl.g.position.z)) return { text: '⚠ This plate is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a plate in the Dining Room'); } };
-      if (pl.q !== 'blue') return { text: `⚠ ${POS(pl.q)} plate. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(pl.q)} plate`); } };
+      if (!SAW && inDining(pl.g.position.x, pl.g.position.z)) return { text: '⚠ This plate is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a plate in the Dining Room'); } };
+      if (!SAW && pl.q !== 'blue') return { text: `⚠ ${POS(pl.q)} plate. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(pl.q)} plate`); } };
+      if (p && SAW) return { text: 'The claw is already holding a plate', off: 1 };
       if (p) return { text: '⚠ You already hold a plate. Controlling two at once is a 20-second penalty', warn: 1, run: () => { penalty20('controlled two plates at once'); } };
       if (robot.item) {
         if (upY(pl.g.quaternion) > 0.9 && stackH(pl.stack) + ING[robot.item].h <= 5.01) return { text: `Put the ${ING[robot.item].name.toLowerCase()} from the claw onto this plate`, run: () => { const t = clearHeld(); addIng(pl, t); return ING[t].name + ' on the plate'; } };
@@ -1694,8 +1742,9 @@ function plan(tg) {
     }
     case 'cup': {
       const c = tg.cup;
-      if (inDining(c.g.position.x, c.g.position.z)) return { text: '⚠ This cup is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a cup in the Dining Room'); } };
-      if (c.q !== 'blue') return { text: `⚠ ${POS(c.q)} cup. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(c.q)} cup`); } };
+      if (!SAW && inDining(c.g.position.x, c.g.position.z)) return { text: '⚠ This cup is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a cup in the Dining Room'); } };
+      if (!SAW && c.q !== 'blue') return { text: `⚠ ${POS(c.q)} cup. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(c.q)} cup`); } };
+      if (robot.cup && SAW) return { text: 'The cup holder is already full', off: 1 };
       if (robot.cup) return { text: '⚠ You already carry a cup. Controlling two at once is a 20-second penalty', warn: 1, run: () => { penalty20('controlled two cups at once'); } };
       return { text: `Load the ${me} cup into the cup holder`, run: () => { grabCupGlide(c); } };
     }
@@ -1768,7 +1817,7 @@ function checkDropZone(x, z) {
 function setDown() {
   if (robot.plate) {
     const tmpv = new THREE.Vector3(); R.claw.getWorldPosition(tmpv);
-    if (inDining(tmpv.x, tmpv.z)) return disqualify('set a meal down in the Dining Room under driver control');
+    if (!SAW && inDining(tmpv.x, tmpv.z)) return disqualify('set a meal down in the Dining Room under driver control');
     const bad = checkDropZone(tmpv.x, tmpv.z); if (bad) { toast(bad, 'bad'); return; }
     const pl = releasePlate(); R.armT = Math.max(R.armT, 0.1); dropPlate(pl);
     toast(classify(pl.stack) ? 'Meal set down (it still scores in the field)' : 'Plate set down'); return;
@@ -1902,7 +1951,7 @@ function replan(b, goal) {
 }
 const AI_SPEED = 0.46, AI_WAIT = 3.0;   // rival tempo: slower driving and longer stops keep the computer teams near 60 points a match
 function stepBot(b, dt, elapsed) {
-  if (b.held) return;   // dangling from the chainsaw claw
+  if (b.held || b.cut) return;   // dangling from the chainsaw claw, or cut to pieces
   if (b.penT > 0) { b.penT -= dt; return; }   // disabled after a foul
   if (b.face) {   // autonomous run: turn to face the table, settle, then set the meal down
     const F = b.face, want = Math.atan2(-(F.z - b.z), F.x - b.x), dh = Math.atan2(Math.sin(want - b.h), Math.cos(want - b.h));
@@ -2029,7 +2078,7 @@ function caution(key, msg, lvl = 1) {             // lvl 1 heads-up · lvl 2 las
   rumble(lvl === 2 ? 240 : 90, lvl === 2 ? 0.6 : 0.25); beep(lvl === 2 ? 330 : 560, .12, 'square', .035);
 }
 function penalty20(rule) {
-  if (state !== 'play' || TUT || DQ.blue) return;
+  if (state !== 'play' || TUT || DQ.blue || SAW) return;   // the chainsaw claw turns penalties off
   penN++;
   if (penN >= PEN_LIMIT) { dqNow(`${PEN_LIMIT} penalties in one match (the last: ${rule})`); return; }
   penT = 20; $('pen').classList.remove('dq');
@@ -2043,7 +2092,7 @@ function disqualify(rule) {   // the fouls that used to disqualify now cost a 20
 }
 const PEN_LIMIT = 4;   // the 4th penalty in a match is a disqualification
 function dqNow(rule) {
-  if (state !== 'play' || TUT || DQ.blue) return;
+  if (state !== 'play' || TUT || DQ.blue || SAW) return;
   DQ.blue = rule; penT = 0; auto = null; $('banner').style.display = 'none'; $('caution').className = '';
   setPen('DISQUALIFIED', rule[0].toUpperCase() + rule.slice(1)); $('penT').textContent = 'DQ'; $('pen').classList.add('dq'); $('pen').style.display = 'flex';
   rumble(900, 1); beep(160, .9, 'sawtooth', .06);
@@ -2376,7 +2425,7 @@ const KMAP = { KeyE: 'A', Space: 'A', Enter: 'START', KeyG: 'X', KeyB: 'B', KeyT
 const KONAMI = ['UP', 'UP', 'DOWN', 'DOWN', 'LEFT', 'RIGHT', 'LEFT', 'RIGHT', 'B', 'A'], KSEQ = [];
 function konami(k) {
   KSEQ.push(k); if (KSEQ.length > KONAMI.length) KSEQ.shift();
-  if (!SAW && KSEQ.join() === KONAMI.join()) { SAW = true; try { sessionStorage.setItem('b2b-saw', '1'); } catch (e) {} buildSaw(); toast('Konami code! Chainsaw claw unlocked: pick up the other robots and score them in your start area', 'gold'); rumble(700, 1); beep(330, .15, 'sawtooth', .06); setTimeout(() => beep(660, .3, 'sawtooth', .06), 150); }
+  if (!SAW && KSEQ.join() === KONAMI.join()) { SAW = true; try { sessionStorage.setItem('b2b-saw', '1'); } catch (e) {} buildSaw(); toast('Konami code! Chainsaw claw unlocked: no more penalties. Cut robots and buffets apart, or pick robots up and score them in your start area', 'gold'); $('caution').className = ''; penT = 0; $('pen').style.display = 'none'; rumble(700, 1); beep(330, .15, 'sawtooth', .06); setTimeout(() => beep(660, .3, 'sawtooth', .06), 150); }
 }
 addEventListener('keydown', e => {
   { const kk = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyB: 'B', KeyA: 'A' }[e.code]; if (!e.repeat && !(e.target && e.target.type === 'text')) konami(kk || '-'); }
@@ -2795,10 +2844,10 @@ function plateAtClaw() {
 }
 function setClaw(open) {
   if (open === R.clawOpenT) return;
-  if (!open && state === 'play' && !auto) { const t = clawTip(); for (const q of QN) if (!S[q].valveOpen && t.y < REG[q].water.y1 && inReg(REG[q].water, t)) return disqualify('reached into a Water Station to grab water'); }
+  if (!open && state === 'play' && !auto && !SAW) { const t = clawTip(); for (const q of QN) if (!S[q].valveOpen && t.y < REG[q].water.y1 && inReg(REG[q].water, t)) return disqualify('reached into a Water Station to grab water'); }
   if (open && robot.plate) {
     R.claw.getWorldPosition(tmp);
-    if (state === 'play' && !auto && inDining(tmp.x, tmp.z)) return disqualify('set a meal down in the Dining Room under driver control');
+    if (!SAW && state === 'play' && !auto && inDining(tmp.x, tmp.z)) return disqualify('set a meal down in the Dining Room under driver control');
     const bad = checkDropZone(tmp.x, tmp.z); if (bad) { toast(bad, 'bad'); return; }
     R.clawOpenT = true; const pl = releasePlate(); dropPlate(pl);
     toast(classify(pl.stack) ? 'Meal released: it lands wherever physics puts it' : 'Plate released'); beep(600, .06); renderCarry(); return;
@@ -3045,10 +3094,10 @@ function update(dt) {
   if (!txt && playing && !auto && robot.plate && R.arm < 0.25) txt = btn('LB') + 'Open the claw to release the plate here';
   if (!txt && playing && !auto && robot.item && R.arm < 0.25) txt = btn('LB') + `Open the claw to let go of the ${ING[robot.item].name.toLowerCase()}`;
   if (!txt && playing && !auto && inAutoZone() && robot.plate && classify(robot.plate.stack)) txt = btn('Y') + 'Run autonomous: deliver this meal to a dining table (+50)';
-  if (!txt && playing && !auto && robot.plate && !DQ.blue) { const t = clawTip(); if (inDining(t.x, t.z)) txt = '⚠ Setting a meal down in the Dining Room by hand is a 20-second penalty. Tables are for autonomous runs'; }
+  if (!txt && playing && !auto && robot.plate && !DQ.blue && !SAW) { const t = clawTip(); if (inDining(t.x, t.z)) txt = '⚠ Setting a meal down in the Dining Room by hand is a 20-second penalty. Tables are for autonomous runs'; }
   if (txt !== lastTxt) { lastTxt = txt; placePrompt(); $('prompt').innerHTML = txt; $('prompt').style.display = txt ? 'block' : 'none'; $('prompt').className = 'panel' + (txt.includes('⚠') ? ' warn' : promptCur && promptCur.off ? ' off' : ''); }
   if ((playing || state === 'demo') && !TUT) for (const b of Object.values(BOTS)) { b.px = b.x; b.pz = b.z; stepBot(b, dt, elapsed); }
-  if (playing && !TUT) botPushFouls(dt);
+  if (playing && !TUT && !SAW) botPushFouls(dt);
   if (playing && !auto && penT <= 0 && !DQ.blue) pushBots(dt);
   // robot visuals
   R.g.position.set(R.x, 0, R.z); R.g.rotation.y = R.h;
@@ -3058,9 +3107,9 @@ function update(dt) {
   R.clawO = lerp(R.clawO, R.clawOpenT ? 1 : 0, 1 - Math.exp(-dt * 12)); R.fingers.forEach(f => f.rotation.x = f.userData.s * lerp(0.65, -0.6, R.clawO));   // closed: fingers drawn in · open: spread wide
   R.g.updateMatrixWorld(true);
   if (robot.plate) { R.claw.getWorldPosition(tmp); robot.plate.g.position.set(tmp.x, Math.max(0, tmp.y - 6.4), tmp.z); robot.plate.g.rotation.set(0, R.h, 0); }
-  stepGlide(dt); placeHeld();
+  stepGlide(dt); placeHeld(); stepSaw(dt);
   if (R.sawChain) R.sawChain.position.x = (R.sawChain.position.x + dt * 6) % 0.47;   // the chain runs
-  for (const b of Object.values(BOTS)) { const mv = b.lx !== b.x || b.lz !== b.z; b.lx = b.x; b.lz = b.z; b.g.position.set(b.x, b.held ? Math.max(0, clawTip().y - 13) : 0, b.z); b.g.rotation.y = b.h; b.anim(elapsed, b.hold.visible, mv); }
+  for (const b of Object.values(BOTS)) { const mv = b.lx !== b.x || b.lz !== b.z; b.lx = b.x; b.lz = b.z; b.g.position.set(b.x, b.held ? Math.max(0, clawTip().y - 13) : 0, b.z); b.g.rotation.y = b.h; if (!b.cut) b.anim(elapsed, b.hold.visible, mv); }
   // station animations
   for (const q of QN) {
     const s = S[q];
@@ -3083,12 +3132,12 @@ function update(dt) {
   // plates flying to a placement spot, then handed to physics
   for (let i = FLY.length - 1; i >= 0; i--) { const p = FLY[i], f = p.fly; f.t = Math.min(1, f.t + dt / 0.45); const e = f.t * (2 - f.t); p.g.position.lerpVectors(f.from, f.to, e); p.g.quaternion.slerpQuaternions(f.q0, new THREE.Quaternion(), e); if (f.t >= 1) { p.fly = null; FLY.splice(i, 1); scene.attach(p.g); plateBody(p, false); } }
   // balance buffet: tilt follows the masses resting on each side (masses from the field drawings)
-  for (const [bk, sa, sb] of [['blue', 'B', 'Y'], ['red', 'R', 'G']]) { const B = BUFFET[bk]; const diff = buffetMass(sa) - buffetMass(sb); B.balanced = Math.abs(diff) <= 70;
+  for (const [bk, sa, sb] of [['blue', 'B', 'Y'], ['red', 'R', 'G']]) { const B = BUFFET[bk]; if (B.cut) { B.balanced = false; continue; } const diff = buffetMass(sa) - buffetMass(sb); B.balanced = Math.abs(diff) <= 70;
     const target = B.balanced ? -diff / 70 * 0.02 : -Math.sign(diff) * clamp((Math.abs(diff) - 70) / 200, 0.35, 1) * 0.2;
     B.tilt = lerp(B.tilt, target, 1 - Math.exp(-dt * 3)); B.plat.rotation.x = B.tilt;
     if (Math.abs(target - B.tilt) > 0.002) for (const p of PLATES) if (p.body && zoneOf(p).startsWith('buffet')) p.body.wakeUp(); }
   physStep(dt);
-  if (playing && !TUT && !DQ.blue) checkFouls(dt);   // after the robot and its arm have moved this frame
+  if (playing && !TUT && !DQ.blue && !SAW) checkFouls(dt);   // after the robot and its arm have moved this frame
   if (playing && !TUT && T < 30 && (update.bufT = (update.bufT || 0) + dt) > 1) {   // points count at the buzzer: warn while there's still time to fix it
     update.bufT = 0; const [bk, side] = BUF_OF.blue;
     if (!BUFFET[bk].balanced && PLATES.some(p => p.q === 'blue' && zoneOf(p) === side && classify(p.stack))) caution('buffet', 'Your Balance Buffet is out of balance. Its +15 bonuses only count if it is level when the match ends');
