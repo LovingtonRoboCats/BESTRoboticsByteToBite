@@ -415,7 +415,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
   <div class="card">
     <div class="kicker">Tutorial complete</div>
     <h1>You're ready!</h1>
-    <div class="sub">You drove, turned, worked the arm, pushed a plate with the plow, took grain with the claw, opened the fridge with the magnet and found the pause menu. A real match lasts 3 minutes against three computer teams, and everything else (meals, drinks, bonuses) is in How to play and Rules on the pause menu.</div>
+    <div class="sub">You drove, turned, worked the arm and picked something up. Your robot is back in its start area, and whatever is in the claw comes with you into the match. A real match lasts 3 minutes against three computer teams, and everything else (meals, drinks, bonuses) is in How to play and Rules on the pause menu.</div>
     <button class="go" id="tutPlay">Play a match</button><button class="tutb" id="tutMenu">Back to menu</button>
   </div>
 </div>
@@ -2550,19 +2550,34 @@ const TUT_STEPS = [
   { k: 'drive', t: 'Drive', x: () => `${tutDrive()} Drive a short way toward the plates.`, ok: T => dist(R, T.p0) / 36 },
   { k: 'turn', t: 'Turn', x: () => `${tutTurn()} Turn about a quarter of the way around.`, ok: T => Math.abs(Math.atan2(Math.sin(R.h - T.h0), Math.cos(R.h - T.h0))) / 1.5 },
   { k: 'arm', t: 'Move the arm', x: () => `${btn('RB')} raises the arm and ${btn('RT')} lowers it${inputMode === 'kbm' ? ' (the mouse wheel works too)' : ''}. Swing it up or down.`, ok: T => Math.abs(R.armT - T.a0) / 0.9 },
-  { k: 'plate', t: 'Push a plate', at: { x: 62, z: -123, r: 24 }, x: () => `Your plow moves plates around. Drive into one of your ${me} plates inside the glowing ring and push it a little way.`, ok: T => Math.max(0, ...PLATES.map((p, i) => p.q === 'blue' && p.loc === 'phys' ? Math.hypot(p.g.position.x - T.pl0[i].x, p.g.position.z - T.pl0[i].z) : 0)) / 8 },
-  { k: 'grain', t: 'Take some grain', at: { x: 67.4, z: -63, r: 12 }, x: () => doorOpen('blue', 'bread') ? `Press ${btn('A')} at the breadbox: the claw pulls a grain out and holds it. Once the claw is full, the next one drops to the floor for your plow.` : `Drive to your breadbox at the glowing ring and press ${btn('A')} to open it with the claw's magnet.`, ok: () => robot.item === 'grain' || (robot.plate && robot.plate.stack.includes('grain')) || PIECES.some(pc => pc.alive && pc.home === 'loose' && pc.t === 'grain') ? 1 : 0 },
-  { k: 'fridge', t: 'Open the fridge', at: { x: 55, z: -64, r: 12 }, x: () => `Drive to the fridge at the glowing ring. When the bar at the bottom asks to open the fridge, press ${btn('A')} and watch the claw's magnet grab the handle and pull the door open. (You can also do it by hand: touch the handle with the claw, then back up.)`, ok: () => doorOpen('blue', 'fridge') ? 1 : 0 },
-  { k: 'pause', t: 'Pause the game', x: () => `Press ${inputMode === 'touch' ? 'the Pause button' : btn('START')} to pause. Settings, Rules and How to play are all in there. Then choose Resume game to finish.`, ok: T => T.paused ? 1 : 0 }
+  { k: 'pick', t: 'Pick something up', at: { x: 50, z: -100, r: 34 }, x: () => `Use the claw to pick up anything: lower the arm and press ${btn('A')} on the stem of one of your ${me} plates inside the ring, or at the fruit vine to pluck a fruit. Whatever you pick up, you keep for the match.`, ok: () => robot.item || robot.plate || robot.cup ? 1 : 0 }
 ];
 function renderTut() { const st = TUT && TUT_STEPS[TUT.i]; if (!st) return; $('tutN').textContent = TUT.i + 1; $('tutM').textContent = TUT_STEPS.length; $('tutT').textContent = st.t; $('tutX').innerHTML = st.x(); }
 function startTutorial() {
   if (state !== 'menu') return;
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  $('start').style.display = 'none'; state = 'play'; TUT = { i: 0, init: 0 }; $('tut').style.display = 'block'; document.body.classList.add('tuton');
+  $('start').style.display = 'none'; state = 'play'; TUT = { i: 0, init: 0, home: { x: R.x, z: R.z, h: R.h, a: R.armT } }; $('tut').style.display = 'block'; document.body.classList.add('tuton');
   for (const k in edge) edge[k] = false;
 }
+function goHome() {   // the tutorial is done: the robot drives itself back to its start area, keeping whatever is in the claw
+  const H = TUT.home, dx = H.x - R.x, dz = H.z - R.z, d = Math.hypot(dx, dz), hd = Math.atan2(-dz, dx);
+  const turn = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));   // a, expressed close to b
+  TUT.going = { t: 0, dur: Math.max(2.2, d / 38 + 1.2), x0: R.x, z0: R.z, h0: R.h, h1: d > 4 ? turn(hd, R.h) : R.h, a0: R.armT };
+  TUT.going.h2 = turn(H.h, TUT.going.h1);
+  $('tut').style.display = 'none'; document.body.classList.remove('tutpause'); spotlight([]); $('tutDim').style.background = 'transparent'; TUTM.visible = false;
+  toast('Tutorial complete! Heading back to the start area', 'gold');
+}
+function stepHome(dt) {
+  const G = TUT.going, H = TUT.home; G.t = Math.min(1, G.t + dt / G.dur);
+  const ease = v => v * v * (3 - 2 * v), seg = (a, b) => ease(clamp((G.t - a) / (b - a), 0, 1));
+  const mv = seg(0.18, 0.84);
+  R.h = G.h0 + (G.h1 - G.h0) * seg(0, 0.18) + (G.h2 - G.h1) * seg(0.84, 1);
+  R.x = lerp(G.x0, H.x, mv); R.z = lerp(G.z0, H.z, mv); R.armT = lerp(G.a0, H.a, ease(G.t));
+  R.wl = R.wr = G.t > 0.18 && G.t < 0.84 ? 32 : 0;
+  if (G.t >= 1) { teleport(H.x, H.z, H.h); finishTutorial(); }
+}
 function stepTut(dt) {
+  if (TUT.going) { stepHome(dt); return; }
   const st = TUT_STEPS[TUT.i];
   if (!TUT.init) { TUT.init = 1; TUT.pl0 = PLATES.map(p => p.g.position.clone()); TUT.p0 = { x: R.x, z: R.z }; TUT.h0 = R.h; TUT.a0 = R.armT; TUT.last = ''; }
   const html = st.x(); if (html !== TUT.last) { TUT.last = html; renderTut(); }
@@ -2573,7 +2588,7 @@ function stepTut(dt) {
   const p = clamp(st.ok(TUT) || 0, 0, 1); $('tutBar').style.width = (p * 100).toFixed(0) + '%';
   if (p >= 1) {
     TUT.i++; TUT.init = 0; beep(880, .12, 'triangle'); cheer(0.4);
-    if (TUT.i >= TUT_STEPS.length) { finishTutorial(); return; }
+    if (TUT.i >= TUT_STEPS.length) { goHome(); return; }
     toast(`Nice! Step ${TUT.i + 1} of ${TUT_STEPS.length}: ${TUT_STEPS[TUT.i].t}`, 'gold'); $('tutBar').style.width = '0%'; renderTut();
   }
 }
@@ -2600,7 +2615,7 @@ function finishTutorial() {
 }
 $('tutSkip').onclick = () => location.reload();
 $('tutMenu').onclick = () => location.reload();
-$('tutPlay').onclick = () => { try { sessionStorage.setItem('b2b-auto', '1'); } catch (e) {} location.reload(); };
+$('tutPlay').onclick = () => { $('tutDone').style.display = 'none'; state = 'menu'; T = 180; elapsed = 0; startMatch(); };   // straight into a match from the start area, keeping whatever is in the claw
 
 /* ---------------- Settings: the cog on the start screen, saved on this device ---------------- */
 /* ---------------- Keep the screen awake (a tablet showing the game at an event): the Screen Wake Lock where the browser has it, plus
@@ -2924,7 +2939,7 @@ function update(dt) {
   if (state === 'demo') stepDemo(dt); else menuPad(dt);
   if (state === 'menu' && performance.now() - idleAt > 60000 && topOverlay() === $('start') && (!$('sDemo') || SET.idleDemo === true)) startDemo();   // the GitHub copy has a setting for this, off by default   // a full minute untouched on the main menu
   if (state === 'menu') { if (setOpen()) { if (edge.START || edge.B) closeSettings(); } else if (infoOpen()) { if (edge.START || edge.B) closeInfo(); } else if (robotsOpen()) { if (edge.START || edge.B) closeRobots(); } else if (askOpen()) { if (edge.B) closeAsk(); else if (edge.START) (navEl && $('tutAsk').contains(navEl) ? navEl : $('askYes')).click(); } else if (edge.START || edge.A) askStart(); }
-  else if (state === 'end') { if (edge.START || edge.A) location.reload(); }
+  else if (state === 'end') { if ($('tutDone').style.display === 'flex') { if (edge.START) (navEl && $('tutDone').contains(navEl) ? navEl : $('tutPlay')).click(); } else if (edge.START || edge.A) location.reload(); }
   else if (state === 'pause') {
     if (edge.START || edge.B) { if (setOpen()) closeSettings(); else if (pauseView !== 'main') showPause('main'); else closeRules(); }
     for (const k in edge) edge[k] = false; return;
@@ -2940,7 +2955,7 @@ function update(dt) {
   if (playing && !TUT) { T -= dt; elapsed += dt; if (T <= 0) { T = 0; endMatch(); playing = false; } else { spotter(dt); } }
   // tank drive
   R.wl = R.wr = 0;
-  if (playing && !auto && !DOORA && penT <= 0 && !DQ.blue) {
+  if (playing && !auto && !DOORA && penT <= 0 && !DQ.blue && !(TUT && TUT.going)) {
     const slow = (keys.LS || keys.RS ? 0.4 : 1) * (glide ? 0 : 1);   // driver frozen while grabbing
     const th = (KB.KeyW || KB.ArrowUp ? 1 : 0) - (KB.KeyS || KB.ArrowDown ? 1 : 0), tu = (KB.KeyA || KB.ArrowLeft ? 1 : 0) - (KB.KeyD || KB.ArrowRight ? 1 : 0);
     const wl = clamp(pad.l - sL.v + th - tu, -1, 1) * slow, wr = clamp(pad.r - sR.v + th + tu, -1, 1) * slow;
