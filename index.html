@@ -476,7 +476,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
       <li>Open the water valve, fridge and breadbox first, then harvest. The fridge and breadbox doors open with the magnet on your claw: touch the handle, then back up to pull the door open. Emptying a station earns a harvest bonus.</li>
       <li>Put finished meals on your warming shelf or balance buffet for bonus points, or leave things in your start area for your spotter.</li>
       <li>From behind your tape at the dining entrance, run autonomous with a finished meal to place it on a table for +50.</li>
-      <li>Fouls cost a 20-second penalty or a disqualification (zero points). You get an amber heads-up when you get close to one and a red last warning just before it. See Rules for the full list.</li>
+      <li>Every foul costs a 20-second penalty. You get an amber heads-up when you get close to one and a red last warning just before it. See Rules for the full list.</li>
       <li>Each rival colour has its own plan: Green only scores autonomous meals on dining tables, Red fills its warming shelf and balance buffet, Blue tends its garden (valve, drone, harvests and drinks) and Yellow rushes full sandwiches. You can switch this off under Team strategies in Settings.</li>
     </ul>
     <button class="go pBack">Back</button>
@@ -502,15 +502,14 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
       <tr><td><b>20-second penalty</b>, each time: controller to the referee, robot idle for 20 s</td><td class="r"></td></tr>
       <tr><td>Picking up or pushing another team's plate or cup</td><td class="r">20 s</td></tr>
       <tr><td>Knocking another team's finished dish out of scoring</td><td class="r">20 s</td></tr>
-      <tr><td><b>Disqualification</b>: zero points for the match</td><td class="r"></td></tr>
-      <tr><td>Driving into or blocking another team's Robot Start Area</td><td class="r">DQ</td></tr>
-      <tr><td>Stopping in (blocking) another team's Dining Room entrance</td><td class="r">DQ</td></tr>
-      <tr><td>Touching another team's warming shelf or balance buffet side</td><td class="r">DQ</td></tr>
-      <tr><td>Reaching over a Dining Room wall, warming shelf divider or buffet divider</td><td class="r">DQ</td></tr>
-      <tr><td>Grabbing water inside a Water Station: water only comes from opening the irrigation valve</td><td class="r">DQ</td></tr>
-      <tr><td>Knocking loose or taking anything in the Dining Room, or setting a meal down there by hand</td><td class="r">DQ</td></tr>
-      <tr><td>Leaving the Dining Room through a doorway on the other half of the field</td><td class="r">DQ</td></tr>
-      <tr><td>Pushing an opponent after the referee says stop</td><td class="r">DQ</td></tr>
+      <tr><td>Driving into or blocking another team's Robot Start Area</td><td class="r">20 s</td></tr>
+      <tr><td>Stopping in (blocking) another team's Dining Room entrance</td><td class="r">20 s</td></tr>
+      <tr><td>Touching another team's warming shelf or balance buffet side</td><td class="r">20 s</td></tr>
+      <tr><td>Reaching over a Dining Room wall, warming shelf divider or buffet divider</td><td class="r">20 s</td></tr>
+      <tr><td>Grabbing water inside a Water Station: water only comes from opening the irrigation valve</td><td class="r">20 s</td></tr>
+      <tr><td>Knocking loose or taking anything in the Dining Room, or setting a meal down there by hand</td><td class="r">20 s</td></tr>
+      <tr><td>Leaving the Dining Room through a doorway on the other half of the field</td><td class="r">20 s</td></tr>
+      <tr><td>Pushing an opponent after the referee says stop</td><td class="r">20 s</td></tr>
     </tbody></table>
     <p class="note" style="text-align:left">You may drive through the Dining Room, but only autonomous runs may score there. You get an amber heads-up when a foul is getting close and a red last warning just before it. Out-of-bounds and climbing fouls can't happen here because the field walls stop the robot, and the spotter hand-off is handled for you. Anything you leave inside your Robot Start Area is collected by your spotter once the robot is fully out of the RSA; the spotter builds the best meals possible in the QCA. Press the vegetable tray's release button to roll all the vegetables out. Source: 2026 BEST Robotics Classic Competition Rules V3.9, Section 3 and Table 3.7.</p>
     <button class="go pBack">Back</button>
@@ -1645,13 +1644,13 @@ function plan(tg) {
     }
     case 'piece': {
       const pc = tg.pc;
-      if (inDining(pc.g.position.x, pc.g.position.z)) return { text: '⚠ This piece is in the Dining Room. Taking it is a disqualification', warn: 1, run: () => { disqualify('took a game piece in the Dining Room'); } };
+      if (inDining(pc.g.position.x, pc.g.position.z)) return { text: '⚠ This piece is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a game piece in the Dining Room'); } };
       if (!clawRoom(pc.t)) return { text: `Loose ${pc.t === 'water' ? 'water ball' : ING[pc.t].name.toLowerCase()}: drive over it and the plow pushes it along${robot.item ? ' (the claw is holding something)' : ''}`, off: 1 };
       return { text: `Pick up the loose ${ING[pc.t].name.toLowerCase()} ${dest}`, run: () => { grabPiece(pc, () => { takeOrDrop(pc.t); say(ING[pc.t].name + ' picked up'); }); } };
     }
     case 'plate': {
       const pl = tg.plate;
-      if (inDining(pl.g.position.x, pl.g.position.z)) return { text: '⚠ This plate is in the Dining Room. Taking it is a disqualification', warn: 1, run: () => { disqualify('took a plate in the Dining Room'); } };
+      if (inDining(pl.g.position.x, pl.g.position.z)) return { text: '⚠ This plate is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a plate in the Dining Room'); } };
       if (pl.q !== 'blue') return { text: `⚠ ${POS(pl.q)} plate. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(pl.q)} plate`); } };
       if (p) return { text: '⚠ You already hold a plate. Controlling two at once is a 20-second penalty', warn: 1, run: () => { penalty20('controlled two plates at once'); } };
       if (robot.item) {
@@ -1664,7 +1663,7 @@ function plan(tg) {
     }
     case 'cup': {
       const c = tg.cup;
-      if (inDining(c.g.position.x, c.g.position.z)) return { text: '⚠ This cup is in the Dining Room. Taking it is a disqualification', warn: 1, run: () => { disqualify('took a cup in the Dining Room'); } };
+      if (inDining(c.g.position.x, c.g.position.z)) return { text: '⚠ This cup is in the Dining Room. Taking it is a 20-second penalty', warn: 1, run: () => { disqualify('took a cup in the Dining Room'); } };
       if (c.q !== 'blue') return { text: `⚠ ${POS(c.q)} cup. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(c.q)} cup`); } };
       if (robot.cup) return { text: '⚠ You already carry a cup. Controlling two at once is a 20-second penalty', warn: 1, run: () => { penalty20('controlled two cups at once'); } };
       return { text: `Load the ${me} cup into the cup holder`, run: () => { grabCupGlide(c); } };
@@ -1996,14 +1995,16 @@ function penalty20(rule) {
   setPen('20-second penalty', `${rule[0].toUpperCase() + rule.slice(1)} · controller handed to the referee`);
   rumble(600, 1); toast(`Foul: ${rule}. 20-second penalty`, 'bad'); beep(200, .4, 'sawtooth', .05);
 }
-function disqualify(rule) {
-  if (state !== 'play' || TUT || DQ.blue) return;
+let penGrace = 0;
+function disqualify(rule) {   // the fouls that used to disqualify now cost a 20-second penalty, with 4 s afterwards to get clear before the same foul counts again
+  if (state !== 'play' || TUT || DQ.blue || penT > 0 || elapsed < penGrace) return;
+  penalty20(rule); penGrace = elapsed + 24; return;
   DQ.blue = rule; penT = 0; auto = null; $('banner').style.display = 'none'; $('caution').className = '';
   setPen('DISQUALIFIED', rule[0].toUpperCase() + rule.slice(1)); $('penT').textContent = 'DQ'; $('pen').classList.add('dq'); $('pen').style.display = 'flex';
   rumble(900, 1); beep(160, .9, 'sawtooth', .06);
   setTimeout(() => { if (state === 'play') endMatch(); }, 2800);
 }
-/* ---- Pushing is part of the game, but a referee will tell you to stop, and ignoring that call is a disqualification ---- */
+/* ---- Pushing is part of the game, but a referee will tell you to stop, and ignoring that call is a 20-second penalty ---- */
 function pushBots(dt) {
   const v = (R.wl + R.wr) / 2, f = fwd(R.h); let pushed = 0, who = null;
   for (const b of Object.values(BOTS)) {
@@ -2015,7 +2016,7 @@ function pushBots(dt) {
   if (!pushed) { pushAmt = Math.max(0, pushAmt - dt * 8); if (pushAmt < 8) pushStage = 0; return; }
   pushAmt += pushed;
   if (pushStage < 1 && pushAmt > 15) { pushStage = 1; caution('push', `You're shoving ${NM(who)}. Back off before the referee steps in`); }
-  if (pushStage < 2 && pushAmt > 60) { pushStage = 2; caution('push', `Referee: stop pushing ${NM(who)}! Ignoring the call is a disqualification`, 2); }
+  if (pushStage < 2 && pushAmt > 60) { pushStage = 2; caution('push', `Referee: stop pushing ${NM(who)}! Ignoring the call is a 20-second penalty`, 2); }
   if (pushAmt >= PUSH_LIMIT) disqualify(`kept pushing ${NM(who)} after the referee said stop`);
 }
 /* ---- A rival that keeps pushing you is stopped by the referee ---- */
@@ -2071,20 +2072,20 @@ function checkFouls(dt) {
     const body = rectGap(R.x, R.z, Z.r) - 9, reach = ty < 12 ? rectGap(tx, tz, Z.r) : 99, g = Math.min(body, reach);
     if (Z.k === 'door') {
       if (body <= 0) inDoor = Z;
-      else if (body < 14) caution('door' + Z.what(), `${Z.what()} ahead. Drive straight through: stopping in it is blocking (disqualification)`);
+      else if (body < 14) caution('door' + Z.what(), `${Z.what()} ahead. Drive straight through: stopping in it is blocking (20-second penalty)`);
       continue;
     }
     if (g <= 0) return disqualify(Z.k === 'rsa' ? `drove into ${Z.what()}` : `touched ${Z.what()}`);
     const lv = Math.max(nearing(Z.k + Z.what(), g), g < 10 ? 2 : g < 30 ? 1 : 0);
-    if (lv === 2) caution(Z.k + Z.what(), `${Z.what()} is right there. ${Z.k === 'rsa' ? 'Entering or blocking it' : 'Touching it'} is a disqualification`, 2);
-    else if (lv === 1) caution(Z.k + Z.what(), `You're getting close to ${Z.what()}. ${Z.k === 'rsa' ? 'Entering or blocking it' : 'Touching it'} is a disqualification`);
+    if (lv === 2) caution(Z.k + Z.what(), `${Z.what()} is right there. ${Z.k === 'rsa' ? 'Entering or blocking it' : 'Touching it'} is a 20-second penalty`, 2);
+    else if (lv === 1) caution(Z.k + Z.what(), `You're getting close to ${Z.what()}. ${Z.k === 'rsa' ? 'Entering or blocking it' : 'Touching it'} is a 20-second penalty`);
   }
-  if (inDoor) { doorT += dt; if (doorT > 3) return disqualify(`blocked ${inDoor.what()}`); caution('blockdoor', `Keep moving! You're in ${inDoor.what()}. Stopping here is blocking it (disqualification)`, 2); }
+  if (inDoor) { doorT += dt; if (doorT > 3) return disqualify(`blocked ${inDoor.what()}`); caution('blockdoor', `Keep moving! You're in ${inDoor.what()}. Stopping here is blocking it (20-second penalty)`, 2); }
   else doorT = 0;
   // the Dining Room: drive-through is allowed, but nothing inside may be touched by hand and you leave on your own half
   if (!inD && Math.abs(R.x) > 60 && Math.abs(R.x) < 86 && doorBand(R.z) && Math.sign(R.x) > 0)
-    caution('dinenter', 'Dining Room ahead: it is the autonomous zone. Touching anything inside or setting a meal down by hand is a disqualification');
-  if (inD && R.x < -20) caution('westdoor', 'Leave through the doorways on your own half (the east side). Leaving through the far doorways is a disqualification', R.x < -44 ? 2 : 1);
+    caution('dinenter', 'Dining Room ahead: it is the autonomous zone. Touching anything inside or setting a meal down by hand is a 20-second penalty');
+  if (inD && R.x < -20) caution('westdoor', 'Leave through the doorways on your own half (the east side). Leaving through the far doorways is a 20-second penalty', R.x < -44 ? 2 : 1);
   if (dinWas && !inD && R.x < 0 && Math.abs(R.z) < 44) { dinWas = false; return disqualify('left the Dining Room through a doorway on the other half'); }
   dinWas = inD;
   const items = [];
@@ -2097,8 +2098,8 @@ function checkFouls(dt) {
     const near = Math.min(Math.hypot(pos.x - R.x, pos.z - R.z) - 10, pos.distanceTo(tip));
     if (inDining(pos.x, pos.z)) {
       if (watchRest(o, pos, near)) return disqualify('knocked a game piece loose in the Dining Room');
-      if (near < 9) caution('dinpiece', 'Careful: a Dining Room piece is right there. Moving it is a disqualification', 2);
-      else if (near < 22) caution('dinpiece', 'Dining Room pieces nearby. Knocking one loose is a disqualification');
+      if (near < 9) caution('dinpiece', 'Careful: a Dining Room piece is right there. Moving it is a 20-second penalty', 2);
+      else if (near < 22) caution('dinpiece', 'Dining Room pieces nearby. Knocking one loose is a 20-second penalty');
     } else if (o.q && o.q !== 'blue' && o.stack && classify(o.stack) && /shelf|buffet|table/.test(zoneOf(o))) {
       if (watchRest(o, pos, near)) { o._rest = pos.clone(); penalty20(`de-scored ${POS(o.q)} finished dish`); continue; }
       if (near < 20) caution('foedish', `${POS(o.q)} finished dish is close. Knocking it out of scoring is a 20-second penalty`);
@@ -2127,19 +2128,19 @@ function checkFouls(dt) {
   if (!inD && !legalDoor) {   // the walls are 18 in tall: only an arm above them can reach over
     if (inDining(tx, tz) && ty > 17) return disqualify('reached over a Dining Room wall');
     const g = rectGap(tx, tz, DINR), lv = ty > 15 && !glide ? (g < 3 ? 2 : g < 6 ? 1 : 0) : 0;   // distance only: the stations sit right against this wall, and a harvest swings the arm for you
-    if (lv) caution('dinwall', lv === 2 ? 'Arm over the Dining Room wall! Reaching over it is a disqualification' : 'Your arm is heading over the Dining Room wall. Reaching over it is a disqualification', lv);
+    if (lv) caution('dinwall', lv === 2 ? 'Arm over the Dining Room wall! Reaching over it is a 20-second penalty' : 'Your arm is heading over the Dining Room wall. Reaching over it is a 20-second penalty', lv);
   }
   // reaching over the warming-shelf / buffet divider on the z = 0 line
   if (Math.abs(tx) > 66 && Math.abs(R.x) > 60) {
     if (Math.sign(tz) !== Math.sign(R.z) && Math.abs(tz) > 0.6) return disqualify(Math.abs(tx) > 106 ? 'reached over the warming shelf divider' : 'reached over the balance buffet divider');
     const az = Math.abs(tz), lv = glide ? 0 : Math.max(az < 24 ? nearing('divider', az) : 0, az < 3 ? 2 : az < 7 ? 1 : 0);
-    if (lv) caution('divider', lv === 2 ? 'Arm at the divider! Reaching over it is a disqualification' : 'Your arm is heading for the divider. Reaching over it is a disqualification', lv);
+    if (lv) caution('divider', lv === 2 ? 'Arm at the divider! Reaching over it is a 20-second penalty' : 'Your arm is heading for the divider. Reaching over it is a 20-second penalty', lv);
   }
   // water only comes out by opening the irrigation valve: closing the claw inside a closed station is grabbing water (see setClaw)
   for (const q of QN) {
     if (S[q].valveOpen) continue;
     const W = REG[q].water;
-    if (ty < W.y1 + 2 && rectGap(tx, tz, W) < 2) caution('water' + q, 'Claw in the Water Station. Turn the irrigation valve for water: closing the claw in here to grab it is a disqualification', 2);
+    if (ty < W.y1 + 2 && rectGap(tx, tz, W) < 2) caution('water' + q, 'Claw in the Water Station. Turn the irrigation valve for water: closing the claw in here to grab it is a 20-second penalty', 2);
   }
 }
 const YELLOW_MEALS = [['grain', 'veg', 'fruit', 'dairy'], ['grain', 'veg', 'fruit', 'dairy', 'protein', 'grain'], ['veg', 'dairy']];
@@ -2972,7 +2973,7 @@ function update(dt) {
   if (!txt && playing && !auto && robot.plate && R.arm < 0.25) txt = btn('LB') + 'Open the claw to release the plate here';
   if (!txt && playing && !auto && robot.item && R.arm < 0.25) txt = btn('LB') + `Open the claw to let go of the ${ING[robot.item].name.toLowerCase()}`;
   if (!txt && playing && !auto && inAutoZone() && robot.plate && classify(robot.plate.stack)) txt = btn('Y') + 'Run autonomous: deliver this meal to a dining table (+50)';
-  if (!txt && playing && !auto && robot.plate && !DQ.blue) { const t = clawTip(); if (inDining(t.x, t.z)) txt = '⚠ Setting a meal down in the Dining Room by hand is a disqualification. Tables are for autonomous runs'; }
+  if (!txt && playing && !auto && robot.plate && !DQ.blue) { const t = clawTip(); if (inDining(t.x, t.z)) txt = '⚠ Setting a meal down in the Dining Room by hand is a 20-second penalty. Tables are for autonomous runs'; }
   if (txt !== lastTxt) { lastTxt = txt; placePrompt(); $('prompt').innerHTML = txt; $('prompt').style.display = txt ? 'block' : 'none'; $('prompt').className = 'panel' + (txt.includes('⚠') ? ' warn' : promptCur && promptCur.off ? ' off' : ''); }
   if ((playing || state === 'demo') && !TUT) for (const b of Object.values(BOTS)) { b.px = b.x; b.pz = b.z; stepBot(b, dt, elapsed); }
   if (playing && !TUT) botPushFouls(dt);
