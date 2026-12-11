@@ -828,7 +828,7 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
         for (const [a, b] of [[-7, -7], [-7, 7], [7, -7], [7, 7]]) chairs.push(box(cx + a - .6, cx + a + .6, 0, 17, cz + b - .6, cz + b + .6, 0x2a2b2f));
       }
       if (n !== 3) {   // tripod light tower beside the field
-        const tx0 = fx + 200, tz = fz + 190;
+        const tx0 = fx + 272, tz = fz + 236;
         tower.push(box(tx0 - 1.2, tx0 + 1.2, 0, 230, tz - 1.2, tz + 1.2, 0x9ca3af), box(tx0 - 7, tx0 + 7, 226, 238, tz - 5, tz + 5, 0x111827));
         for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, th = Math.atan2(26, 44); tower.push([tx0 + Math.cos(a) * 13, 22, tz + Math.sin(a) * 13, 1.5, Math.hypot(26, 44), 1.5, 0, 0x9ca3af, -a, -th]); }   // three splayed legs
         tower.push(box(tx0 - 3, tx0 + 3, 8, 14, tz - 3, tz + 3, 0x374151));
@@ -946,8 +946,16 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
     V(BOX, vm(0x1e2a5a, 0.95), sx, 20, sz + 40).scale.set(440, 40, 170);   // stage
     V(BOX, vm(0x111318, 0.6, 0.3), sx, 190, sz - 8).scale.set(330, 220, 12);
     V(new THREE.PlaneGeometry(310, 200), new THREE.MeshBasicMaterial({ map: tex }), sx, 190, sz - 1.5);
+    const led = canvasTex(128, 320, (x, w, h) => {   // the colourful LED columns either side of the screen
+      x.fillStyle = '#05070c'; x.fillRect(0, 0, w, h); const cols = ['#22c55e', '#3b82f6', '#ef4444', '#facc15', '#a855f7', '#06b6d4', '#f97316', '#ffffff'];
+      for (let r = 0; r < 10; r++) for (let c = 0; c < 4; c++) { x.fillStyle = cols[(r * 3 + c * 5) % cols.length]; x.globalAlpha = 0.85; x.beginPath(); x.arc(16 + c * 32, 16 + r * 32, 9, 0, 7); x.fill(); }
+      x.globalAlpha = 1; });
+    for (const d of [-1, 1]) { V(BOX, vm(0x111318, 0.6, 0.3), sx + d * 215, 175, sz - 8).scale.set(80, 190, 12); V(new THREE.PlaneGeometry(72, 180), new THREE.MeshBasicMaterial({ map: led }), sx + d * 215, 175, sz - 1.5); }
+    const seal = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#f3f4f6'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1e3a8a'; x.lineWidth = 6; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.stroke(); x.fillStyle = '#1e3a8a'; x.font = '800 30px Arial'; x.textAlign = 'center'; x.fillText('BEST', 64, 74); });
+    const sm = new THREE.MeshBasicMaterial({ map: seal });
+    for (let i = -2; i <= 2; i++) V(new THREE.PlaneGeometry(26, 26), sm, sx + i * 78, 16, sz + 180.8);
     const dt = [];
-    for (let i = -2; i <= 2; i++) { dt.push(box(sx + i * 78 - 36, sx + i * 78 + 36, 0, 30, sz + 150, sz + 180, 0x1e2a5a), box(sx + i * 78 - 14, sx + i * 78 + 14, 6, 26, sz + 180.2, sz + 180.6, 0xf3f4f6)); }
+    for (let i = -2; i <= 2; i++) { dt.push(box(sx + i * 78 - 36, sx + i * 78 + 36, 0, 30, sz + 150, sz + 180, 0x1e2a5a), box(sx + i * 78 - 14, sx + i * 78 + 14, 2, 30, sz + 180.2, sz + 180.6, 0xf3f4f6)); }
     inst(dt, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
   }
   // the hanging FAIR PARK, TX scoreboard
@@ -976,6 +984,14 @@ const VENUE = new THREE.Group(); scene.add(VENUE);   // the coliseum background 
     for (let x = MX - 520; x <= MX + 520; x += 260) bal.push(box(x - 70, x + 70, 0, 120, zw - 1, zw + 2, 0x8c8f94));   // roll-up doors
     bal.push(box(MX - 600, MX + 600, 160, EAVE - 30, zw, zw + 4, 0xe3dccb));
     inst(bal, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })); }
+  { // the beige end walls are broken up by white pilasters and two ledges, like the photos
+    const pil = [], zS = MZ + HZ + 12, zN = MZ - HZ - 12;
+    for (let x = BXL + 40; x < BXR; x += 200) { pil.push(box(x - 9, x + 9, 0, EAVE, zS - 8, zS, 0xf1ece0)); }
+    for (const y of [180, 330]) pil.push(box(BXL, BXR, y, y + 6, zS - 5, zS, 0xc9bfa9));
+    for (let x = BXL + 140; x < BXR; x += 200) pil.push(box(x - 9, x + 9, 196, EAVE - 40, zN + 150, zN + 158, 0xf1ece0));
+    for (const [x, z] of [[300, -40], [-260, 240], [520, 120], [-420, -320], [160, 520]]) pil.push(box(x - 12, x + 12, -0.03, 0.01, z - 12, z + 12, 0x4b4038));   // floor hatches
+    inst(pil, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }));
+  }
   { const zs = MZ + HZ + 11.5, flagTex = us => canvasTex(us ? 380 : 200, us ? 200 : 330, (x, w, h) => {
       if (us) { for (let i = 0; i < 13; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#b22234'; x.fillRect(0, i * h / 13, w, h / 13 + 1); } x.fillStyle = '#3c3b6e'; x.fillRect(0, 0, w * 0.4, h * 7 / 13); x.fillStyle = '#fff'; for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) x.fillRect(8 + c * 24 + (r % 2) * 12, 6 + r * 11.5, 4, 4); }
       else { x.fillStyle = '#002868'; x.fillRect(0, 0, w, h / 3); x.fillStyle = '#fff'; x.fillRect(0, h / 3, w / 2, h); x.fillStyle = '#bf0a30'; x.fillRect(w / 2, h / 3, w, h);
@@ -1083,6 +1099,7 @@ for (const q of QN) {
   tapeRect(150, 176, -96, -60, 0xe5e7eb, g); tapeRect(100, 144, -170, -148, 0xe5e7eb, g); tapeRect(54, 98, -170, -148, d.c, g);
   tapeRect(106, 142, -142, -106, d.c, g, 2.5);
   tapeRect(40, 86, -136, -110, d.c, g); noSolid(bx(38, 88, 0.02, 0.12, -143, -141, d.c, g));
+  tapeRect(28, 206, -232, -178, d.c, g, 2.5); tapeRect(170, 206, -268, -232, d.c, g, 2.5);   // staging area on the arena floor outside your corner
   noSolid(bx(76, 78, 0.02, 0.12, -42, -16, d.c, g));
   person(d.c, g, 162, -78); person(d.c, g, 122, -158);
   buildGarden(q, g);
