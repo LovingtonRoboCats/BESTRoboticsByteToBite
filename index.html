@@ -293,13 +293,16 @@ body.glass #sTitle,body.glass #sSub{background:rgba(255,255,255,.08);border-colo
 /* team QR card (shown in the Claude version only) */
 .qrCard{display:none;position:absolute;left:24px;bottom:24px;width:290px;background:#fff;border-radius:18px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px #4c9a3f;color:#0f1f14;text-align:center;z-index:3;font-family:Barlow,system-ui}
 body.qr .qrCard{display:block}
-#qrDemo{left:2.5vw;right:auto;bottom:auto;top:50%;transform:translateY(-50%);width:min(24vw,48vh);padding:1.2vw;border-radius:clamp(12px,1.6vw,22px);pointer-events:none}   /* in the demo: a big card on the left, about a quarter of the screen wide */
+#demo .dSide{display:none}
+body.qr #demo .dSide{display:block;position:absolute;left:0;top:0;bottom:0;width:30vw;background:linear-gradient(180deg,rgba(14,34,20,.92),rgba(8,11,16,.94));border-right:4px solid #4c9a3f;box-shadow:10px 0 30px rgba(0,0,0,.35)}
+#qrDemo{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(24vw,48vh);padding:1.2vw;border-radius:clamp(12px,1.6vw,22px);pointer-events:none}   /* in the demo: a big card in the left panel, about a quarter of the screen wide */
+body.qr.demo #demo .dHead,body.qr.demo #demo .dPress,body.qr.demo #demo .dCap,body.qr.demo #hud{left:65%}   /* text centred over the part of the screen right of the panel */
+body.qr.demo #demo .dCap{width:min(1000px,66vw)}
 .qrCard .qc{padding:7px;background:linear-gradient(#4c9a3f,#4c9a3f) left top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right top/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) left bottom/4px 22px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/22px 4px no-repeat,linear-gradient(#4c9a3f,#4c9a3f) right bottom/4px 22px no-repeat}
 .qrCard .qc{position:relative}
 .qrCard .qc svg{display:block;width:100%;height:auto}
 .qrCard .qlogo{position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 4px #fff}
 @media (max-width:760px),(max-height:560px){.qrCard:not(#qrDemo){width:150px;padding:6px;border-radius:12px}}
-@media (max-height:560px){#qrDemo{top:14vh;transform:none;width:min(22vw,44vh)}}   /* short screens: keep the demo card above the captions */
 /* menu row (Claude version): the QR card stands beside the buttons, top and bottom lined up with them */
 #start>.card>.menuRow{display:flex;align-items:stretch;justify-content:center;gap:22px;width:auto;max-width:none;margin:clamp(16px,4vh,40px) auto 0}
 .menuRow>.menuCol{position:relative;width:min(620px,calc(100vw - 340px));display:flex;flex-direction:column;align-self:flex-start}
@@ -3029,6 +3032,7 @@ function startDemo() {
   state = 'demo'; DEMO.t = 0; DEMO.sc = -1; DEMO.wp = 0;
   applyRoles(SET.roles !== false);
   $('start').style.display = 'none'; document.body.classList.add('demo');
+  if (document.body.classList.contains('qr')) { const vo = () => camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.15, 0, innerWidth, innerHeight); vo(); addEventListener('resize', vo); }   // the video's centre moves right of the QR panel
   $('dPress').textContent = inputMode === 'touch' ? 'Press anywhere' : 'Press any button';
 }
 function endDemo() { if (endDemo.done) return; endDemo.done = 1; location.reload(); }   // a fresh field and the main menu
