@@ -387,6 +387,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
       <label class="srow"><span>Camera zoom<small>50% shows more of the field, 500% zooms right in</small></span><input type="range" id="sZoom" min="50" max="500" step="10"><output id="sZoomO">100%</output></label>
       <label class="srow"><span>Starting camera<small>The camera button still switches it during a match</small></span><select id="sCam"><option value="0">Chase</option><option value="1">Driver</option><option value="2">Overhead</option></select></label>
       <label class="srow"><span>Controller only<small>Only a game controller drives the robot. Turn off to allow keyboard, mouse and touch controls</small></span><input type="checkbox" id="sCtrl"></label>
+      <label class="srow"><span>Idle demo<small>Play the demo video after a minute untouched on the main menu</small></span><input type="checkbox" id="sDemo"></label>
       <label class="srow"><span>Keep screen awake<small>Stops the iPad or laptop from dimming and locking while the game is open. <b id="sAwakeS" style="color:#86efac;font-weight:700"></b></small></span><input type="checkbox" id="sAwake"></label>
       <label class="srow"><span>Graphics<small>Low runs smoother on slower devices</small></span><select id="sGfx"><option value="high">High</option><option value="low">Low</option></select></label>
       <label class="srow"><span>UI size<small>Scales every panel, button and menu (applies when you let go)</small></span><input type="range" id="sUiSz" min="50" max="250" step="10"><output id="sUiSzO">100%</output></label>
@@ -2604,7 +2605,7 @@ function awakeStatus() {   // shown under the setting, so you can see what is ke
 for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(ev, () => keepAwake(true), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });   // the lock drops when the tab is hidden
 setInterval(() => keepAwake(), 8000);   // keep trying: re-take the lock and restart the video if anything stopped them
-const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', qrMsg: '', awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
+const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', qrMsg: '', idleDemo: false, awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
 SET.bg = 'arena';   // the Coliseum is the only background now
 if (SET.setv !== 2 && SET.setv !== 3) { SET.ctrlOnly = false; SET.setv = 2; }
 if (SET.setv !== 3) { SET.uiSize = 100; SET.guide = 100; SET.setv = 3; }   // UI size and guide size reset to 100% once   // Controller only used to default to on: switch it off once on devices that saved the old default
@@ -2629,7 +2630,7 @@ function applySettings() {
 }
 function setOpen() { return $('settings').style.display === 'flex'; }
 function openSettings() {
-  $('sVol').value = SET.vol; $('sZoom').value = SET.zoom; $('sUiSz').value = SET.uiSize; $('sGuide').value = SET.guide; $('sCrowd').checked = SET.crowd; $('sRumble').checked = SET.rumble; $('sCam').value = SET.cam; $('sGfx').value = SET.gfx; $('sMini').checked = SET.mini; $('sStrip').checked = SET.strip; $('sUi').value = SET.ui; $('sRoles').checked = SET.roles !== false; $('sAwake').checked = SET.awake !== false; $('sCtrl').checked = SET.ctrlOnly === true; if ($('sTitle')) { $('sTitle').value = SET.title || ''; $('sSub').value = SET.sub || ''; } if ($('sQrMsg')) $('sQrMsg').value = SET.qrMsg || '';
+  $('sVol').value = SET.vol; $('sZoom').value = SET.zoom; $('sUiSz').value = SET.uiSize; $('sGuide').value = SET.guide; $('sCrowd').checked = SET.crowd; $('sRumble').checked = SET.rumble; $('sCam').value = SET.cam; $('sGfx').value = SET.gfx; $('sMini').checked = SET.mini; $('sStrip').checked = SET.strip; $('sUi').value = SET.ui; $('sRoles').checked = SET.roles !== false; $('sAwake').checked = SET.awake !== false; if ($('sDemo')) $('sDemo').checked = SET.idleDemo === true; $('sCtrl').checked = SET.ctrlOnly === true; if ($('sTitle')) { $('sTitle').value = SET.title || ''; $('sSub').value = SET.sub || ''; } if ($('sQrMsg')) $('sQrMsg').value = SET.qrMsg || '';
   $('sBest').textContent = best ? best + ' points' : 'None saved yet'; $('sReset').disabled = !best; $('sReset').textContent = 'Reset';
   $('settings').style.display = 'flex'; $('setClose').focus();
   for (const k in edge) edge[k] = false;   // the key that opened the menu must not also start the match
@@ -2651,6 +2652,7 @@ $('sStrip').onchange = e => { SET.strip = e.target.checked; applySettings(); };
 $('sUi').onchange = e => { SET.ui = e.target.value; applySettings(); };
 $('sRoles').onchange = e => { SET.roles = e.target.checked; applySettings(); if (state !== 'menu') applyRoles(SET.roles); };   // from the pause menu it takes effect straight away
 $('sAwake').onchange = e => { SET.awake = e.target.checked; applySettings(); };
+if ($('sDemo')) $('sDemo').onchange = e => { SET.idleDemo = e.target.checked; applySettings(); };
 $('sCtrl').onchange = e => { SET.ctrlOnly = e.target.checked; applySettings(); setMode(CTRL() || pad.on ? 'pad' : MOBILE ? 'touch' : 'kbm'); };
 if ($('sTitle')) $('sTitle').oninput = e => { SET.title = e.target.value; applySettings(); };
 if ($('sSub')) $('sSub').oninput = e => { SET.sub = e.target.value; applySettings(); };
@@ -2877,7 +2879,7 @@ let elapsed = 0, physAcc = 0, camOverride = null, camFree = null;
 function update(dt) {
   pollPad();
   if (state === 'demo') stepDemo(dt); else menuPad(dt);
-  if (state === 'menu' && performance.now() - idleAt > 60000 && topOverlay() === $('start')) startDemo();   // a full minute untouched on the main menu
+  if (state === 'menu' && performance.now() - idleAt > 60000 && topOverlay() === $('start') && (!$('sDemo') || SET.idleDemo === true)) startDemo();   // the GitHub copy has a setting for this, off by default   // a full minute untouched on the main menu
   if (state === 'menu') { if (setOpen()) { if (edge.START || edge.B) closeSettings(); } else if (infoOpen()) { if (edge.START || edge.B) closeInfo(); } else if (robotsOpen()) { if (edge.START || edge.B) closeRobots(); } else if (edge.START || edge.A) startMatch(); }
   else if (state === 'end') { if (edge.START || edge.A) location.reload(); }
   else if (state === 'pause') {
