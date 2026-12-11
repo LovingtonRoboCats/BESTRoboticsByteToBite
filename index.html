@@ -390,6 +390,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
       <label class="srow"><span>Keep screen awake<small>Stops the iPad or laptop from dimming and locking while the game is open. <b id="sAwakeS" style="color:#86efac;font-weight:700"></b></small></span><input type="checkbox" id="sAwake"></label>
       <label class="srow"><span>Graphics<small>Low runs smoother on slower devices</small></span><select id="sGfx"><option value="high">High</option><option value="low">Low</option></select></label>
       <label class="srow"><span>UI size<small>Scales every panel, button and menu (applies when you let go)</small></span><input type="range" id="sUiSz" min="50" max="250" step="10"><output id="sUiSzO">100%</output></label>
+      
       <label class="srow"><span>Guide size<small>The button prompt and the control strip along the bottom</small></span><input type="range" id="sGuide" min="50" max="500" step="10"><output id="sGuideO">100%</output></label>
       <label class="srow"><span>UI style<small>Solid tiles, or see-through frosted glass</small></span><select id="sUi"><option value="solid">Solid</option><option value="glass">Glass</option></select></label>
       <label class="srow"><span>Team strategies<small>Each rival colour plays its own way: Green scores autonomous meals, Red fills its shelf and buffet, Blue tends its garden, Yellow rushes sandwiches. Off: every rival just cooks meals.</small></span><input type="checkbox" id="sRoles"></label>
@@ -2584,7 +2585,7 @@ function spotlight(list) {   // one soft-edged hole in the dark layer that cover
     let rad = 0; for (const [ox, oz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const e = toScreen(x + ox, y, z + oz); if (e) rad = Math.max(rad, Math.hypot(e.x - c.x, e.y - c.y)); }
     cs.push({ x: c.x, y: c.y, r: Math.max(60, rad) });
   }
-  const dim = 'rgba(4,6,10,.45)';   // lighter shade around the spotlight, so the field stays readable
+  const dim = `rgba(4,6,10,${(($('sShade') ? SET.tutShade : 45) / 100).toFixed(2)})`;   // lighter shade around the spotlight, so the field stays readable
   if (!cs.length) { $('tutDim').style.background = dim; return; }
   let o = cs[0];
   for (const c of cs.slice(1)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d + c.r <= o.r) continue; if (d + o.r <= c.r) { o = c; continue; } const R2 = (d + o.r + c.r) / 2, t = (R2 - o.r) / d; o = { x: o.x + (c.x - o.x) * t, y: o.y + (c.y - o.y) * t, r: R2 }; }
@@ -2639,7 +2640,7 @@ function awakeStatus() {   // shown under the setting, so you can see what is ke
 for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(ev, () => keepAwake(true), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });   // the lock drops when the tab is hidden
 setInterval(() => keepAwake(), 8000);   // keep trying: re-take the lock and restart the video if anything stopped them
-const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', qrMsg: '', idleDemo: false, awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
+const SET = Object.assign({ uiSize: 100, guide: 100, zoom: 100, vol: 100, crowd: true, rumble: true, cam: 1, gfx: 'high', mini: true, strip: true, ui: 'solid', bg: 'arena', roles: true, title: '', sub: '', qrMsg: '', idleDemo: false, tutShade: 45, awake: true, ctrlOnly: false }, (() => { try { return JSON.parse(localStorage.getItem('b2b-settings')) || {}; } catch (e) { return {}; } })());
 SET.bg = 'arena';   // the Coliseum is the only background now
 if (SET.setv !== 2 && SET.setv !== 3) { SET.ctrlOnly = false; SET.setv = 2; }
 if (SET.setv !== 3) { SET.uiSize = 100; SET.guide = 100; SET.setv = 3; }   // UI size and guide size reset to 100% once   // Controller only used to default to on: switch it off once on devices that saved the old default
@@ -2652,7 +2653,7 @@ function applySettings() {
   $('sVolO').textContent = SET.vol + '%';
   SET.uiSize = clamp(+SET.uiSize || 100, 50, 250); SET.guide = clamp(+SET.guide || 100, 50, 500);
   { const root = document.documentElement, z = SET.uiSize / 100; root.style.zoom = z; $('view').style.zoom = 1 / z; root.style.setProperty('--ui', z); root.style.setProperty('--gs', SET.guide / 100); }
-  $('sUiSzO').textContent = SET.uiSize + '%'; $('sGuideO').textContent = SET.guide + '%'; if (typeof placePrompt === 'function') placePrompt();
+  $('sUiSzO').textContent = SET.uiSize + '%'; $('sGuideO').textContent = SET.guide + '%'; if ($('sShadeO')) { SET.tutShade = clamp(+SET.tutShade || 0, 0, 90); $('sShadeO').textContent = SET.tutShade + '%'; } if (typeof placePrompt === 'function') placePrompt();
   SET.zoom = clamp(+SET.zoom || 100, 50, 500); $('sZoomO').textContent = SET.zoom + '%'; camera.zoom = SET.zoom / 100; camera.updateProjectionMatrix();
   document.body.classList.toggle('glass', SET.ui === 'glass');
   SET.bg = 'arena'; applyBg(SET.bg);
@@ -2664,7 +2665,7 @@ function applySettings() {
 }
 function setOpen() { return $('settings').style.display === 'flex'; }
 function openSettings() {
-  $('sVol').value = SET.vol; $('sZoom').value = SET.zoom; $('sUiSz').value = SET.uiSize; $('sGuide').value = SET.guide; $('sCrowd').checked = SET.crowd; $('sRumble').checked = SET.rumble; $('sCam').value = SET.cam; $('sGfx').value = SET.gfx; $('sMini').checked = SET.mini; $('sStrip').checked = SET.strip; $('sUi').value = SET.ui; $('sRoles').checked = SET.roles !== false; $('sAwake').checked = SET.awake !== false; if ($('sDemo')) $('sDemo').checked = SET.idleDemo === true; $('sCtrl').checked = SET.ctrlOnly === true; if ($('sTitle')) { $('sTitle').value = SET.title || ''; $('sSub').value = SET.sub || ''; } if ($('sQrMsg')) $('sQrMsg').value = SET.qrMsg || '';
+  $('sVol').value = SET.vol; $('sZoom').value = SET.zoom; $('sUiSz').value = SET.uiSize; $('sGuide').value = SET.guide; if ($('sShade')) $('sShade').value = SET.tutShade; $('sCrowd').checked = SET.crowd; $('sRumble').checked = SET.rumble; $('sCam').value = SET.cam; $('sGfx').value = SET.gfx; $('sMini').checked = SET.mini; $('sStrip').checked = SET.strip; $('sUi').value = SET.ui; $('sRoles').checked = SET.roles !== false; $('sAwake').checked = SET.awake !== false; if ($('sDemo')) $('sDemo').checked = SET.idleDemo === true; $('sCtrl').checked = SET.ctrlOnly === true; if ($('sTitle')) { $('sTitle').value = SET.title || ''; $('sSub').value = SET.sub || ''; } if ($('sQrMsg')) $('sQrMsg').value = SET.qrMsg || '';
   $('sBest').textContent = best ? best + ' points' : 'None saved yet'; $('sReset').disabled = !best; $('sReset').textContent = 'Reset';
   $('settings').style.display = 'flex'; $('setClose').focus();
   for (const k in edge) edge[k] = false;   // the key that opened the menu must not also start the match
@@ -2676,6 +2677,7 @@ $('sZoom').oninput = e => { SET.zoom = +e.target.value; applySettings(); };
 $('sUiSz').oninput = e => { $('sUiSzO').textContent = e.target.value + '%'; };
 $('sUiSz').onchange = e => { SET.uiSize = +e.target.value; applySettings(); };
 $('sGuide').oninput = e => { SET.guide = +e.target.value; applySettings(); };
+if ($('sShade')) $('sShade').oninput = e => { SET.tutShade = +e.target.value; applySettings(); };
 $('sVol').onchange = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} beep(660, .12); };
 $('sCrowd').onchange = e => { SET.crowd = e.target.checked; applySettings(); };
 $('sRumble').onchange = e => { SET.rumble = e.target.checked; applySettings(); if (SET.rumble) rumble(150, 0.5); };
