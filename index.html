@@ -180,7 +180,7 @@ tfoot td{font:800 22px "Barlow Condensed",system-ui,sans-serif;border:0}
 #tut button{min-height:30px;font-size:12px;padding:4px 10px}
 body.touch #tut{bottom:auto;top:50%;transform:translateY(-50%);width:200px}
 /* tutorial spotlight: everything is darkened except what the current step needs */
-#tutDim{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;background:rgba(4,6,10,.74)}
+#tutDim{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;background:rgba(4,6,10,.45)}
 body.tuton #tutDim{display:block}
 body.tuton #prompt{z-index:4}
 body.tutpause #tools,body.tutpause #padPause{z-index:4;box-shadow:0 0 0 3px #fde047,0 0 26px rgba(253,224,71,.6)}
@@ -2249,7 +2249,8 @@ const RAW = {
   xbox:     { b: { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, BACK: 6, START: 7, LS: 9, RS: 10 }, ly: 1, ry: 4, lta: 2, rta: 5 },
   switch:   { b: { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, LS: 10, RS: 11 }, ly: 1, ry: 3 }
 };
-let PF = PROFILES.generic;
+const PADDEF = b => PROFILES[!b || b === 'generic' ? 'ps5' : b];   // labels default to a PS5 DualSense unless the controller is recognised as another brand
+let PF = PROFILES.ps5;
 const pad = { l: 0, r: 0, rt: 0, on: false, prev: {}, std: true, brand: '', gp: null };
 function pollPad() {
   let gp = null;
@@ -2258,7 +2259,7 @@ function pollPad() {
   if (!gp) { if (pad.on) { pad.on = false; pad.l = pad.r = pad.rt = 0; pad.msg = ''; if (inputMode === 'pad') { setMode(MOBILE ? 'touch' : 'kbm'); toast('Controller disconnected'); } } return; }
   const std = gp.mapping === 'standard', brand = brandOf(gp.id || '');
   if (!pad.on || pad.std !== std || pad.brand !== brand) {
-    pad.on = true; pad.std = std; pad.brand = brand; if (inputMode === 'pad') { PF = PROFILES[brand]; applyLabels(); }
+    pad.on = true; pad.std = std; pad.brand = brand; if (inputMode === 'pad') { PF = PADDEF(brand); applyLabels(); }
     let msg = `${PROFILES[brand].name} connected`;
     if (brand === 'logitech') msg += std ? ' (X mode)' : ' in D mode. X mode on the back switch works best';
     else if (!std) msg += ' (raw layout)';
@@ -2314,7 +2315,7 @@ function setMode(m) {
   const first = !inputMode; inputMode = m;
   document.body.classList.toggle('touch', m === 'touch');
   document.body.classList.toggle('padmode', m === 'pad');   // controller: corner buttons give way to a pause hint
-  PF = m === 'pad' ? PROFILES[pad.brand || 'generic'] : PROFILES[m];
+  PF = m === 'pad' ? PADDEF(pad.brand) : PROFILES[m];
   applyLabels(); showInput(); lastTxt = null; renderCarry();
   if (!first && state === 'play') toast(`Switched to ${PF.name.toLowerCase()}`);
 }
@@ -2583,7 +2584,7 @@ function spotlight(list) {   // one soft-edged hole in the dark layer that cover
     let rad = 0; for (const [ox, oz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const e = toScreen(x + ox, y, z + oz); if (e) rad = Math.max(rad, Math.hypot(e.x - c.x, e.y - c.y)); }
     cs.push({ x: c.x, y: c.y, r: Math.max(60, rad) });
   }
-  const dim = 'rgba(4,6,10,.74)';
+  const dim = 'rgba(4,6,10,.45)';   // lighter shade around the spotlight, so the field stays readable
   if (!cs.length) { $('tutDim').style.background = dim; return; }
   let o = cs[0];
   for (const c of cs.slice(1)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d + c.r <= o.r) continue; if (d + o.r <= c.r) { o = c; continue; } const R2 = (d + o.r + c.r) / 2, t = (R2 - o.r) / d; o = { x: o.x + (c.x - o.x) * t, y: o.y + (c.y - o.y) * t, r: R2 }; }
