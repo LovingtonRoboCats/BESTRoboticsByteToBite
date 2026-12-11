@@ -262,7 +262,6 @@ body.touch #prompt{bottom:258px;font-size:13px;max-width:92vw}
 #start>.card>h1{font-size:clamp(52px,9vw,128px);line-height:.95;margin:10px 0 6px;max-width:1200px;text-wrap:balance}
 #start .mbtns{margin:clamp(16px,4vh,40px) auto clamp(12px,2.5vh,22px)}
 #start .go{display:block;min-height:64px;font-size:clamp(18px,2.4vw,24px);margin:0 auto}
-#start #tutBtn{display:block;margin:12px auto 0;width:100%}
 body.glass #start>.card{border-radius:0;background:rgba(16,21,29,.38)}
 /* minimap turned off in Settings: the corner buttons / pause hint move up into its place */
 body.nomini #tools,body.nomini #padPause{top:10px}
@@ -368,7 +367,7 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
     <div class="kicker" id="subtitle">CultivATE • Team #2308</div>
     <h1 id="title">BEST Robotics 2026 • Byte to Byte</h1>
     <div class="mbtns"><button class="tutb" id="howBtn">How to play</button><button class="tutb" id="rulesBtn">Rules</button><button class="tutb" id="viewBtn">View robots</button></div>
-    <button class="go" id="startBtn">Press START to begin</button><button class="tutb" id="tutBtn">Quick tutorial · about 2 min</button>
+    <button class="go" id="startBtn">Press START to begin</button>
     <p id="padState"></p>
   </div>
 </div>
@@ -402,11 +401,20 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
   </div>
 </div>
 
+<div id="tutAsk" class="overlay" style="display:none">
+  <div class="card">
+    <div class="kicker">Before you start</div>
+    <h1>Quick tutorial?</h1>
+    <div class="sub">About 2 minutes: driving, the arm, the claw, the plow and the fridge magnet.</div>
+    <button class="go" id="askYes">Yes, show me</button><button class="tutb" id="askNo">No, start the match</button>
+  </div>
+</div>
+<meta name="b2b-build" content="github">
 <div id="tutDone" class="overlay" style="display:none">
   <div class="card">
     <div class="kicker">Tutorial complete</div>
     <h1>You're ready!</h1>
-    <div class="sub">You drove, turned, worked the arm, pushed a plate with the plow, pulled grain down for the plow, opened the fridge with the magnet and found the pause menu. A real match lasts 3 minutes against three computer teams, and everything else (meals, drinks, bonuses) is in How to play and Rules on the pause menu.</div>
+    <div class="sub">You drove, turned, worked the arm, pushed a plate with the plow, took grain with the claw, opened the fridge with the magnet and found the pause menu. A real match lasts 3 minutes against three computer teams, and everything else (meals, drinks, bonuses) is in How to play and Rules on the pause menu.</div>
     <button class="go" id="tutPlay">Play a match</button><button class="tutb" id="tutMenu">Back to menu</button>
   </div>
 </div>
@@ -459,8 +467,8 @@ body.qr.demo #demo .dCap{width:min(1000px,66vw)}
     <div class="grid">
       <div id="drvHow"></div>
       <div><b>Arm and claw</b><i class="gp" data-g="RB">RB</i>arm up · <i class="gp" data-g="RT">RT</i>arm down<br><i class="gp" data-g="LB">LB</i>claw open · <i class="gp" data-g="LT">LT</i>claw close<br>With a keyboard, the mouse wheel moves the arm, left click closes the claw and right click opens it.</div>
-      <div><b>Buttons</b><i class="gb" data-g="A">A</i>use a station: pull an ingredient or water ball down to the floor, turn the valve, press the tray button (hold to crank the drone)<br><i class="gb" data-g="Y">Y</i>autonomous (with a meal on a plate in the claw) · <i class="gp" data-g="BACK">BACK</i>camera · <i class="gp" data-g="START">START</i>pause</div>
-      <div><b>Make meals</b>The claw pulls ingredients out of the stations and drops them on the floor, and the plow pushes them, plus your plates and cups, around the field. Ingredients go onto a plate only while it stands on the floor: park a plate in front of the robot and the claw drops ingredients straight onto it, or press A on its stem to stack one from your plow. The claw can pick a plate up by its stem, but nothing can be stacked on it while it's held. Or push everything into your Robot Start Area and your spotter builds meals in the Quality Check Area. Grain on the bottom with three other kinds makes a pizza; grain, all four others and grain on top makes a sandwich. Any two kinds is a salad.</div>
+      <div><b>Buttons</b><i class="gb" data-g="A">A</i>use a station: take an ingredient into the claw (or down to the floor when the claw is full), turn the valve, press the tray button (hold to crank the drone)<br><i class="gb" data-g="Y">Y</i>autonomous (with a meal on a plate in the claw) · <i class="gp" data-g="BACK">BACK</i>camera · <i class="gp" data-g="START">START</i>pause</div>
+      <div><b>Make meals</b>The claw pulls ingredients out of the stations. Holding a plate, they go straight onto it and ride along with it. With an empty claw it holds one ingredient on its own: put it on a plate, or press A away from the stations to set it down. Once the claw is full, the next ones drop to the floor and the plow pushes them, plus your plates and cups, around the field. Park a plate in front of the robot and ingredients drop straight onto it, or press A on its stem to stack one from your plow. Press A on a plate's stem to pick it up with everything on it. Or push everything into your Robot Start Area and your spotter builds meals in the Quality Check Area. Grain on the bottom with three other kinds makes a pizza; grain, all four others and grain on top makes a sandwich. Any two kinds is a salad.</div>
     </div>
     <ul class="tips">
       <li>Watch the prompt at the bottom of the screen: it tells you what the use button will do right now.</li>
@@ -1438,7 +1446,7 @@ function applyRoles(on) {   // Settings → Team strategies; off: every rival si
 applyRoles(true);
 
 /* ---------------- State ---------------- */
-const robot = { plate: null, cup: null };
+const robot = { plate: null, cup: null, item: null, itemMesh: null };   // item: one ingredient held on its own in the claw
 const qca = { pool: { grain: 0, veg: 0, fruit: 0, dairy: 0, protein: 0 }, plates: 0, cups: [], g: new THREE.Group() };
 scene.add(qca.g);
 let TUT = null;   // quick tutorial in progress
@@ -1462,7 +1470,8 @@ const robotInRSA = () => R.x > 94 && R.z < -94;
 const inAutoZone = () => R.x > 80 && R.x < 114 && R.z > -48 && R.z < -14;
 
 function renderCarry() {   // top-left panel: appears only while you hold a plate, and shows just what you are holding
-  const p = robot.plate, el = $('carry'); el.classList.toggle('on', !!p); if (!p) return;
+  const p = robot.plate, el = $('carry'); el.classList.toggle('on', !!(p || robot.item));
+  if (!p) { if (robot.item) { el.style.borderLeftColor = QD.blue.css; el.innerHTML = `<h2>Holding</h2><div class="stack"><span class="chip" style="background:${ING[robot.item].css}">${ING[robot.item].name}</span></div><div class="meal">In the claw</div>`; } return; }
   const type = classify(p.stack), c = robot.cup && robot.cup !== p.cup ? robot.cup : null;
   el.style.borderLeftColor = QD.blue.css;
   el.innerHTML = '<h2>Holding</h2><div class="stack"><div class="plate"></div>' + p.stack.map(t => `<span class="chip" style="background:${ING[t].css}">${ING[t].name}</span>`).join('') + '</div>'
@@ -1505,7 +1514,7 @@ function floorPlate() {   // one of your plates standing on the floor right in f
   }
   return best;
 }
-function take(t) {   // ingredients only go onto a plate while it sits on the floor, never onto one held in the claw
+function take(t) {   // the floor: onto your plate standing in front of the robot, else down for the plow
   const fp = t !== 'water' && floorPlate();
   if (fp && stackH(fp.stack) + ING[t].h <= 5.01) { addIng(fp, t); return true; }
   return plowSpawn(t);
@@ -1545,7 +1554,15 @@ function stepGlide(dt) {
   if (G.t >= 1) { glide = null; R.clawOpenT = false; beep(760, .06); G.done(); renderCarry(); }
 }
 function dropLoose(t) { const v = clawTip(); makePiece(t, 'blue', 'loose', new THREE.Vector3(v.x, Math.max(v.y, 2), v.z)).body.wakeUp(); }
-function takeOrDrop(t) { if (!take(t)) { dropLoose(t); toast('No room for it: it fell from the claw', 'bad'); } }
+function holdItem(t) { robot.item = t; robot.itemMesh = ingMesh(t); scene.add(robot.itemMesh); placeHeld(); renderCarry(); }
+function placeHeld() { if (!robot.itemMesh) return; const v = clawTip(); robot.itemMesh.position.set(v.x, v.y - ING[robot.item].h - 0.4, v.z); robot.itemMesh.rotation.y = R.h; }
+function clearHeld() { const t = robot.item; if (robot.itemMesh) scene.remove(robot.itemMesh); robot.item = null; robot.itemMesh = null; renderCarry(); return t; }
+const clawRoom = t => t !== 'water' && (robot.plate ? stackH(robot.plate.stack) + ING[t].h <= 5.01 : !robot.item);
+function intoClaw(t) {   // a harvested ingredient goes onto the plate held in the claw, or is held in the claw itself; with the claw full it drops for the plow
+  if (clawRoom(t)) { if (robot.plate) { addIng(robot.plate, t); renderCarry(); } else holdItem(t); return true; }
+  return take(t);
+}
+function takeOrDrop(t) { if (!intoClaw(t)) { dropLoose(t); toast('No room for it: it fell from the claw', 'bad'); } }
 function fillCup() { if (robot.cup && robot.cup.balls < 2) { setBalls(robot.cup, robot.cup.balls + 1); say('Drink filled'); } else { dropLoose('water'); toast('No room in the cup: the water ball fell', 'bad'); } }
 function grabPiece(pc, after) {
   const pos = pc.g.position.clone(); pc.alive = false; detach(pc); world.removeBody(pc.body);
@@ -1573,10 +1590,11 @@ function findTarget() {
   return best;
 }
 function plan(tg) {
-  if (!tg) return null;
+  if (!tg) return robot.item ? { text: `Set the ${ING[robot.item].name.toLowerCase()} from the claw down ${floorPlate() ? 'onto your plate on the floor' : 'in front of the plow'}`, run: () => { const t = clearHeld(); if (!take(t)) dropLoose(t); return ING[t].name + ' set down'; } } : null;
   const p = robot.plate, own = tg.q === 'blue', who = own ? 'your' : tg.q ? POS(tg.q) : '';
-  const full = () => (!fpl || stackH(fpl.stack) >= 4.99) && underPlow().length >= 6;
-  const fpl = floorPlate(), dest = fpl ? 'onto your plate on the floor' : 'down to the floor for the plow';
+  const roomP = robot.plate && stackH(robot.plate.stack) < 4.99, roomC = !robot.plate && !robot.item;
+  const full = () => !roomP && !roomC && (!fpl || stackH(fpl.stack) >= 4.99) && underPlow().length >= 6;
+  const fpl = floorPlate(), floorDest = fpl ? 'onto your plate on the floor' : 'down to the floor for the plow', dest = roomP ? 'onto the plate in your claw' : roomC ? 'into the claw' : floorDest;
   const fullTxt = () => ({ text: 'The plow is full. Reverse out of your RSA to unload', off: 1 });
   const s = S[tg.q];
   switch (tg.kind) {
@@ -1586,7 +1604,7 @@ function plan(tg) {
       if (!wl.length) return { text: 'No water in the station yet', off: 1 };
       if (full()) return fullTxt();
       const wk = nearClaw(wl);
-      return { text: `Pull a water ball ${dest} (${wl.length} in the station)`, run: () => { grabPiece(wk.o, () => takeOrDrop('water')); } };
+      return { text: `Pull a water ball down to the floor for the plow (${wl.length} in the station)`, run: () => { grabPiece(wk.o, () => takeOrDrop('water')); } };
     }
     case 'drone':
       if (s.droneScored) return { text: `${own ? 'Your' : POS(tg.q)} drone is deployed`, off: 1 };
@@ -1627,8 +1645,7 @@ function plan(tg) {
     case 'piece': {
       const pc = tg.pc;
       if (inDining(pc.g.position.x, pc.g.position.z)) return { text: '⚠ This piece is in the Dining Room. Taking it is a disqualification', warn: 1, run: () => { disqualify('took a game piece in the Dining Room'); } };
-      return { text: `Loose ${pc.t === 'water' ? 'water ball' : ING[pc.t].name.toLowerCase()}: drive over it and the plow pushes it along`, off: 1 };
-      if (full()) return fullTxt();
+      if (!clawRoom(pc.t)) return { text: `Loose ${pc.t === 'water' ? 'water ball' : ING[pc.t].name.toLowerCase()}: drive over it and the plow pushes it along${robot.item ? ' (the claw is holding something)' : ''}`, off: 1 };
       return { text: `Pick up the loose ${ING[pc.t].name.toLowerCase()} ${dest}`, run: () => { grabPiece(pc, () => { takeOrDrop(pc.t); say(ING[pc.t].name + ' picked up'); }); } };
     }
     case 'plate': {
@@ -1636,9 +1653,13 @@ function plan(tg) {
       if (inDining(pl.g.position.x, pl.g.position.z)) return { text: '⚠ This plate is in the Dining Room. Taking it is a disqualification', warn: 1, run: () => { disqualify('took a plate in the Dining Room'); } };
       if (pl.q !== 'blue') return { text: `⚠ ${POS(pl.q)} plate. Taking another team's dishware is a 20-second penalty`, warn: 1, run: () => { penalty20(`picked up ${POS(pl.q)} plate`); } };
       if (p) return { text: '⚠ You already hold a plate. Controlling two at once is a 20-second penalty', warn: 1, run: () => { penalty20('controlled two plates at once'); } };
+      if (robot.item) {
+        if (upY(pl.g.quaternion) > 0.9 && stackH(pl.stack) + ING[robot.item].h <= 5.01) return { text: `Put the ${ING[robot.item].name.toLowerCase()} from the claw onto this plate`, run: () => { const t = clearHeld(); addIng(pl, t); return ING[t].name + ' on the plate'; } };
+        return { text: 'This plate is full. Set down what the claw is holding first', off: 1 };
+      }
       const ing = !p && upY(pl.g.quaternion) > 0.9 && underPlow().find(pc => pc.t !== 'water' && stackH(pl.stack) + ING[pc.t].h <= 5.01);
       if (ing) return { text: `Stack the ${ING[ing.t].name.toLowerCase()} from your plow onto this plate (close the claw on the stem to pick the plate up instead)`, run: () => { grabPiece(ing, () => { addIng(pl, ing.t); say(ING[ing.t].name + ' stacked on the plate'); }); } };
-      return { text: pl.stack.length ? 'Pick the plate up (nothing can be stacked on it while it is in the claw)' : `Grab the ${me} plate by its stem`, run: () => { grabPlateGlide(pl, false); } };
+      return { text: pl.stack.length ? `Pick the plate up with its ${pl.stack.length} item${pl.stack.length === 1 ? '' : 's'} on it` : `Grab the ${me} plate by its stem`, run: () => { grabPlateGlide(pl, false); } };
     }
     case 'cup': {
       const c = tg.cup;
@@ -1658,7 +1679,7 @@ function plan(tg) {
       return { text: `Place the meal on your buffet side · ${info}`, run: () => { const pl = releasePlate(); flyTo(pl, BUFFET.blue.plat, new THREE.Vector3(-10.5 + (n % 3) * 10.5, 0.4, -5.5)); return 'On the balance buffet'; } };
     }
     case 'rsa':
-      if (!p && !robot.cup) return { text: underPlow().length ? 'Reverse out: the open-front plow leaves its ingredients here for your spotter' : 'Robot Start Area: anything left here goes to your spotter', off: 1 };
+      if (!p && !robot.cup && !robot.item) return { text: underPlow().length ? 'Reverse out: the open-front plow leaves its ingredients here for your spotter' : 'Robot Start Area: anything left here goes to your spotter', off: 1 };
       return { text: 'Unload everything into the RSA for your spotter', run: () => { unloadRSA(); return 'Unloaded. Drive fully out of the RSA so your spotter can collect'; } };
   }
   return null;
@@ -1721,6 +1742,7 @@ function setDown() {
 function unloadRSA() {
   const f = fwd(R.h);
   if (robot.plate) { const pl = releasePlate(); pl.g.position.set(R.x + f.x * 16, 1, R.z + f.z * 16); pl.g.position.x = clamp(pl.g.position.x, 112, 136); pl.g.position.z = clamp(pl.g.position.z, -136, -112); pl.g.quaternion.identity(); dropPlate(pl); }
+  if (robot.item) { const t = clearHeld(); makePiece(t, 'blue', 'loose', new THREE.Vector3(clamp(R.x + f.x * 12, 110, 138), ING[t].h / 2 + 0.5, clamp(R.z + f.z * 12, -138, -110))).body.wakeUp(); }
   if (robot.cup) { const c = robot.cup; robot.cup = null; c.g.position.set(clamp(R.x - f.x * 14, 110, 138), 0.1, clamp(R.z - f.z * 14, -138, -110)); c.g.quaternion.identity(); cupBody(c, false); }
   renderCarry(); beep(700, .1);
 }
@@ -2462,7 +2484,7 @@ $('pRestart').onclick = () => { const b = $('pRestart'); if (b.classList.contain
 /* ---- Controller menu navigation (every brand): left stick or D-pad moves, ✕ / A or X confirms, B / ○ goes back ---- */
 const NAV = { dir: '', t: 0 };
 let navEl = null;
-function topOverlay() { for (const id of ['settings', 'robots', 'rules', 'tutDone', 'end', 'start']) { const o = $(id); if (getComputedStyle(o).display !== 'none') return o; } return null; }
+function topOverlay() { for (const id of ['settings', 'robots', 'rules', 'tutAsk', 'tutDone', 'end', 'start']) { const o = $(id); if (getComputedStyle(o).display !== 'none') return o; } return null; }
 function navItems(ov) { return [...ov.querySelectorAll('button, input, select')].filter(e => !e.disabled && e.getClientRects().length); }
 function navFocus(e) { if (navEl) navEl.classList.remove('padfocus'); navEl = e; if (e) { e.classList.add('padfocus'); e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } }
 function navAdjust(el, s) {   // left / right on a slider or a list changes its value
@@ -2501,7 +2523,19 @@ function startMatch() {
   $('start').style.display = 'none'; state = 'count'; countT = 3.99;
   $('banner').style.display = 'block'; $('bannerS').textContent = 'Robot in the start area · driver hands on the controller';
 }
-$('startBtn').onclick = startMatch;
+// Start asks about the tutorial: the Claude copy every time, the GitHub copy only the first time on each device
+const GH_BUILD = !!document.querySelector('meta[name="b2b-build"]');
+const askOpen = () => $('tutAsk').style.display === 'flex';
+function askStart() {
+  if (state !== 'menu') return;
+  let seen = false; if (GH_BUILD) try { seen = !!localStorage.getItem('b2b-tutAsked'); localStorage.setItem('b2b-tutAsked', '1'); } catch (e) {}
+  if (seen) { startMatch(); return; }
+  $('tutAsk').style.display = 'flex'; for (const k in edge) edge[k] = false; if (navEl) navFocus(null); $('askYes').focus();
+}
+function closeAsk() { $('tutAsk').style.display = 'none'; $('startBtn').focus(); }
+$('startBtn').onclick = askStart;
+$('askYes').onclick = () => { $('tutAsk').style.display = 'none'; startTutorial(); };
+$('askNo').onclick = () => { $('tutAsk').style.display = 'none'; startMatch(); };
 
 /* ---------------- Quick tutorial: six short steps on a quiet field (no clock, rivals parked) ---------------- */
 const TUTM = new THREE.Mesh(new THREE.RingGeometry(1, 1.14, 48), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
@@ -2514,7 +2548,7 @@ const TUT_STEPS = [
   { k: 'turn', t: 'Turn', x: () => `${tutTurn()} Turn about a quarter of the way around.`, ok: T => Math.abs(Math.atan2(Math.sin(R.h - T.h0), Math.cos(R.h - T.h0))) / 1.5 },
   { k: 'arm', t: 'Move the arm', x: () => `${btn('RB')} raises the arm and ${btn('RT')} lowers it${inputMode === 'kbm' ? ' (the mouse wheel works too)' : ''}. Swing it up or down.`, ok: T => Math.abs(R.armT - T.a0) / 0.9 },
   { k: 'plate', t: 'Push a plate', at: { x: 62, z: -123, r: 24 }, x: () => `Your plow moves plates around. Drive into one of your ${me} plates inside the glowing ring and push it a little way.`, ok: T => Math.max(0, ...PLATES.map((p, i) => p.q === 'blue' && p.loc === 'phys' ? Math.hypot(p.g.position.x - T.pl0[i].x, p.g.position.z - T.pl0[i].z) : 0)) / 8 },
-  { k: 'grain', t: 'Pull down grain', at: { x: 67.4, z: -63, r: 12 }, x: () => doorOpen('blue', 'bread') ? `Press ${btn('A')} at the breadbox: the claw pulls a grain out and drops it on the floor in front of your plow.` : `Drive to your breadbox at the glowing ring and press ${btn('A')} to open it with the claw's magnet.`, ok: () => PIECES.some(pc => pc.alive && pc.home === 'loose' && pc.t === 'grain') ? 1 : 0 },
+  { k: 'grain', t: 'Take some grain', at: { x: 67.4, z: -63, r: 12 }, x: () => doorOpen('blue', 'bread') ? `Press ${btn('A')} at the breadbox: the claw pulls a grain out and holds it. Once the claw is full, the next one drops to the floor for your plow.` : `Drive to your breadbox at the glowing ring and press ${btn('A')} to open it with the claw's magnet.`, ok: () => robot.item === 'grain' || (robot.plate && robot.plate.stack.includes('grain')) || PIECES.some(pc => pc.alive && pc.home === 'loose' && pc.t === 'grain') ? 1 : 0 },
   { k: 'fridge', t: 'Open the fridge', at: { x: 55, z: -64, r: 12 }, x: () => `Drive to the fridge at the glowing ring. When the bar at the bottom asks to open the fridge, press ${btn('A')} and watch the claw's magnet grab the handle and pull the door open. (You can also do it by hand: touch the handle with the claw, then back up.)`, ok: () => doorOpen('blue', 'fridge') ? 1 : 0 },
   { k: 'pause', t: 'Pause the game', x: () => `Press ${inputMode === 'touch' ? 'the Pause button' : btn('START')} to pause. Settings, Rules and How to play are all in there. Then choose Resume game to finish.`, ok: T => T.paused ? 1 : 0 }
 ];
@@ -2561,7 +2595,6 @@ function finishTutorial() {
   cheer(1); beep(523, .2); setTimeout(() => beep(784, .3), 180);
   $('tutDone').style.display = 'flex'; $('tutPlay').focus();
 }
-$('tutBtn').onclick = startTutorial;
 $('tutSkip').onclick = () => location.reload();
 $('tutMenu').onclick = () => location.reload();
 $('tutPlay').onclick = () => { try { sessionStorage.setItem('b2b-auto', '1'); } catch (e) {} location.reload(); };
@@ -2694,6 +2727,12 @@ function setClaw(open) {
     const bad = checkDropZone(tmp.x, tmp.z); if (bad) { toast(bad, 'bad'); return; }
     R.clawOpenT = true; const pl = releasePlate(); dropPlate(pl);
     toast(classify(pl.stack) ? 'Meal released: it lands wherever physics puts it' : 'Plate released'); beep(600, .06); renderCarry(); return;
+  }
+  if (open && robot.item) {   // opening the claw lets go of a single held ingredient: onto your plate on the floor if one is right there, else it drops
+    const t0 = clawTip(), bad = checkDropZone(t0.x, t0.z); if (bad) { toast(bad, 'bad'); return; }
+    R.clawOpenT = true; const t = clearHeld(), fp = floorPlate();
+    if (fp && stackH(fp.stack) + ING[t].h <= 5.01) { addIng(fp, t); toast(ING[t].name + ' dropped onto your plate'); } else { dropLoose(t); toast(ING[t].name + ' released'); }
+    beep(600, .06); return;
   }
   R.clawOpenT = open;
   if (!open && !robot.plate) {
@@ -2880,7 +2919,7 @@ function update(dt) {
   pollPad();
   if (state === 'demo') stepDemo(dt); else menuPad(dt);
   if (state === 'menu' && performance.now() - idleAt > 60000 && topOverlay() === $('start') && (!$('sDemo') || SET.idleDemo === true)) startDemo();   // the GitHub copy has a setting for this, off by default   // a full minute untouched on the main menu
-  if (state === 'menu') { if (setOpen()) { if (edge.START || edge.B) closeSettings(); } else if (infoOpen()) { if (edge.START || edge.B) closeInfo(); } else if (robotsOpen()) { if (edge.START || edge.B) closeRobots(); } else if (edge.START || edge.A) startMatch(); }
+  if (state === 'menu') { if (setOpen()) { if (edge.START || edge.B) closeSettings(); } else if (infoOpen()) { if (edge.START || edge.B) closeInfo(); } else if (robotsOpen()) { if (edge.START || edge.B) closeRobots(); } else if (askOpen()) { if (edge.B) closeAsk(); else if (edge.START) (navEl && $('tutAsk').contains(navEl) ? navEl : $('askYes')).click(); } else if (edge.START || edge.A) askStart(); }
   else if (state === 'end') { if (edge.START || edge.A) location.reload(); }
   else if (state === 'pause') {
     if (edge.START || edge.B) { if (setOpen()) closeSettings(); else if (pauseView !== 'main') showPause('main'); else closeRules(); }
@@ -2928,6 +2967,7 @@ function update(dt) {
   if (promptCur) txt = (promptCur.off || promptCur.hold ? '' : btn('A')) + promptCur.text;   // hold prompts name their button in the sentence
   if (!txt && playing && !auto && !robot.plate && R.clawOpenT && plateAtClaw()) txt = btn('LT') + 'Close the claw on this plate stem';
   if (!txt && playing && !auto && robot.plate && R.arm < 0.25) txt = btn('LB') + 'Open the claw to release the plate here';
+  if (!txt && playing && !auto && robot.item && R.arm < 0.25) txt = btn('LB') + `Open the claw to let go of the ${ING[robot.item].name.toLowerCase()}`;
   if (!txt && playing && !auto && inAutoZone() && robot.plate && classify(robot.plate.stack)) txt = btn('Y') + 'Run autonomous: deliver this meal to a dining table (+50)';
   if (!txt && playing && !auto && robot.plate && !DQ.blue) { const t = clawTip(); if (inDining(t.x, t.z)) txt = '⚠ Setting a meal down in the Dining Room by hand is a disqualification. Tables are for autonomous runs'; }
   if (txt !== lastTxt) { lastTxt = txt; placePrompt(); $('prompt').innerHTML = txt; $('prompt').style.display = txt ? 'block' : 'none'; $('prompt').className = 'panel' + (txt.includes('⚠') ? ' warn' : promptCur && promptCur.off ? ' off' : ''); }
@@ -2942,7 +2982,7 @@ function update(dt) {
   R.clawO = lerp(R.clawO, R.clawOpenT ? 1 : 0, 1 - Math.exp(-dt * 12)); R.fingers.forEach(f => f.rotation.x = f.userData.s * lerp(0.65, -0.6, R.clawO));   // closed: fingers drawn in · open: spread wide
   R.g.updateMatrixWorld(true);
   if (robot.plate) { R.claw.getWorldPosition(tmp); robot.plate.g.position.set(tmp.x, Math.max(0, tmp.y - 6.4), tmp.z); robot.plate.g.rotation.set(0, R.h, 0); }
-  stepGlide(dt);
+  stepGlide(dt); placeHeld();
   for (const b of Object.values(BOTS)) { const mv = b.lx !== b.x || b.lz !== b.z; b.lx = b.x; b.lz = b.z; b.g.position.set(b.x, 0, b.z); b.g.rotation.y = b.h; b.anim(elapsed, b.hold.visible, mv); }
   // station animations
   for (const q of QN) {
@@ -3167,8 +3207,8 @@ if (SHOW_QR && !/github\.io$/.test(location.hostname)) {
   document.body.classList.add('qr'); for (const im of document.querySelectorAll('.qrCard img')) im.src = $('logoC').src;
   const card = document.querySelector('#start>.card'), row = document.createElement('div'), col = document.createElement('div');   // QR card beside the menu buttons
   row.className = 'menuRow'; col.className = 'menuCol'; card.insertBefore(row, card.querySelector('.mbtns'));
-  col.append(card.querySelector('.mbtns'), $('startBtn'), $('tutBtn'), $('padState')); row.append($('qrMenu'), col);
-  const fit = () => { const h = $('tutBtn').offsetTop + $('tutBtn').offsetHeight; $('qrMenu').style.width = $('qrMenu').style.height = h + 'px'; };   // a square card exactly as tall as the buttons (top row to the tutorial button)
+  col.append(card.querySelector('.mbtns'), $('startBtn'), $('padState')); row.append($('qrMenu'), col);
+  const fit = () => { const h = $('startBtn').offsetTop + $('startBtn').offsetHeight; $('qrMenu').style.width = $('qrMenu').style.height = h + 'px'; };   // a square card exactly as tall as the buttons (top row to the tutorial button)
   fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(col);
 }
 window.__game = {
